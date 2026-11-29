@@ -264,5 +264,98 @@ namespace PawFect_Match.Repositories
             }
         }
 
+
+        public bool UpdateAdopterProfile(Adopter adopter)
+        {
+            if (adopter == null)
+                throw new ArgumentNullException(nameof(adopter));
+
+            if (adopter.AdopterID <= 0)
+                throw new ArgumentException("Invalid adopter ID.");
+
+            using (SqlConnection connection =
+                DatabaseConnection.GetConnection())
+            {
+                string query = @"
+            UPDATE tbl_Adopters
+            SET FullName = @FullName,
+                Phone = @Phone,
+                Address = @Address,
+                PreferredAnimal = @PreferredAnimal,
+                PreferredSize = @PreferredSize,
+                HomeType = @HomeType,
+                HasYard = @HasYard,
+                HasFencedYard = @HasFencedYard,
+                ActivityLevel = @ActivityLevel,
+                HasOtherPets = @HasOtherPets,
+                OtherPetDetails = @OtherPetDetails,
+                HasChildren = @HasChildren,
+                ChildrenAgeGroup = @ChildrenAgeGroup,
+                ExperienceLevel = @ExperienceLevel
+            WHERE AdopterID = @AdopterID
+            AND UserID = @UserID";
+
+                using (SqlCommand command =
+                    new SqlCommand(query, connection))
+                {
+                    command.Parameters.Add("@FullName", SqlDbType.NVarChar, 150).Value =
+                        adopter.FullName;
+
+                    command.Parameters.Add("@Phone", SqlDbType.NVarChar, 30).Value =
+                        string.IsNullOrWhiteSpace(adopter.Phone)
+                        ? (object)DBNull.Value : adopter.Phone;
+
+                    command.Parameters.Add("@Address", SqlDbType.NVarChar, 255).Value =
+                        string.IsNullOrWhiteSpace(adopter.Address)
+                        ? (object)DBNull.Value : adopter.Address;
+
+                    command.Parameters.Add("@PreferredAnimal", SqlDbType.NVarChar, 30).Value =
+                        adopter.PreferredAnimal;
+
+                    command.Parameters.Add("@PreferredSize", SqlDbType.NVarChar, 30).Value =
+                        adopter.PreferredSize;
+
+                    command.Parameters.Add("@HomeType", SqlDbType.NVarChar, 50).Value =
+                        adopter.HomeType;
+
+                    command.Parameters.Add("@HasYard", SqlDbType.Bit).Value =
+                        adopter.HasYard;
+
+                    command.Parameters.Add("@HasFencedYard", SqlDbType.Bit).Value =
+                        adopter.HasFencedYard;
+
+                    command.Parameters.Add("@ActivityLevel", SqlDbType.NVarChar, 30).Value =
+                        adopter.ActivityLevel;
+
+                    command.Parameters.Add("@HasOtherPets", SqlDbType.Bit).Value =
+                        adopter.HasOtherPets;
+
+                    command.Parameters.Add("@OtherPetDetails", SqlDbType.NVarChar, 500).Value =
+                        string.IsNullOrWhiteSpace(adopter.OtherPetDetails)
+                        ? (object)DBNull.Value : adopter.OtherPetDetails;
+
+                    command.Parameters.Add("@HasChildren", SqlDbType.Bit).Value =
+                        adopter.HasChildren;
+
+                    command.Parameters.Add("@ChildrenAgeGroup", SqlDbType.NVarChar, 50).Value =
+                        string.IsNullOrWhiteSpace(adopter.ChildrenAgeGroup)
+                        ? (object)DBNull.Value : adopter.ChildrenAgeGroup;
+
+                    command.Parameters.Add("@ExperienceLevel", SqlDbType.NVarChar, 50).Value =
+                        adopter.ExperienceLevel;
+
+                    command.Parameters.Add("@AdopterID", SqlDbType.Int).Value =
+                        adopter.AdopterID;
+
+                    command.Parameters.Add("@UserID", SqlDbType.Int).Value =
+                        adopter.UserID;
+
+                    connection.Open();
+
+                    return command.ExecuteNonQuery() > 0;
+                }
+            }
+        }
+
     }
 }

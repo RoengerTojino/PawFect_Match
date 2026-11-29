@@ -1,4 +1,5 @@
-﻿using System;
+﻿
+using System;
 using PawFect_Match.Models;
 
 namespace PawFect_Match.Services
@@ -12,68 +13,103 @@ namespace PawFect_Match.Services
             SafetyCheckResult result = new SafetyCheckResult();
 
             // Check for missing information
-            if (adopter == null || requirement == null)
+            if (adopter == null)
             {
                 result.NeedsReview = true;
-                result.Issues.Add("Adopter or animal requirements are missing.");
-                return result;
+                result.Issues.Add(
+                    "Adopter information is missing.");
             }
 
-            // Requirements must be verified by an administrator
+            if (requirement == null)
+            {
+                result.NeedsReview = true;
+                result.Issues.Add(
+                    "Animal requirements are missing.");
+            }
+
+            if (result.NeedsReview)
+                return result;
+
+            // Requirements must be verified first
             if (!requirement.RequirementsVerified)
             {
                 result.NeedsReview = true;
-                result.Issues.Add("Animal requirements have not been verified.");
+                result.Issues.Add(
+                    "Animal requirements have not been verified.");
+
+                return result;
             }
 
-            // Fenced yard requirement
-            if (requirement.RequiresFencedYard && !adopter.HasFencedYard)
+            // Validate adopter information
+            if (string.IsNullOrWhiteSpace(adopter.ExperienceLevel))
             {
-                result.Issues.Add("This animal requires a fenced yard.");
+                result.NeedsReview = true;
+                result.Issues.Add(
+                    "Adopter experience level is missing.");
             }
 
-            // Children compatibility
-            if (adopter.HasChildren && !requirement.GoodWithChildren)
+            // Check fenced yard requirement
+            if (requirement.RequiresFencedYard &&
+                !adopter.HasFencedYard)
             {
-                result.Issues.Add("This animal is not marked as suitable for children.");
+                result.Issues.Add(
+                    "This animal requires a fenced yard.");
             }
 
-            // Other pets compatibility
-            if (adopter.HasOtherPets && !requirement.GoodWithOtherPets)
+            // Check children compatibility
+            if (adopter.HasChildren &&
+                !requirement.GoodWithChildren)
             {
-                result.Issues.Add("This animal is not marked as suitable for other pets.");
+                result.Issues.Add(
+                    "This animal is not marked as suitable for children.");
             }
 
-            // Experience requirement
-            if (!string.IsNullOrWhiteSpace(requirement.MinimumExperience))
+            // Check other pets compatibility
+            if (adopter.HasOtherPets &&
+                !requirement.GoodWithOtherPets)
             {
-                if (string.IsNullOrWhiteSpace(adopter.ExperienceLevel))
-                {
-                    result.NeedsReview = true;
-                    result.Issues.Add("Adopter experience level is missing.");
-                }
-                else
-                {
-                    int requiredLevel = GetExperienceRank(
+                result.Issues.Add(
+                    "This animal is not marked as suitable for other pets.");
+            }
+
+            // Check minimum experience requirement
+            if (!string.IsNullOrWhiteSpace(
+                requirement.MinimumExperience))
+            {
+                int requiredLevel =
+                    GetExperienceRank(
                         requirement.MinimumExperience);
 
-                    int adopterLevel = GetExperienceRank(
+                int adopterLevel =
+                    GetExperienceRank(
                         adopter.ExperienceLevel);
 
-                    if (requiredLevel == 0 || adopterLevel == 0)
-                    {
-                        result.NeedsReview = true;
-                        result.Issues.Add("Experience level needs administrator review.");
-                    }
-                    else if (adopterLevel < requiredLevel)
-                    {
-                        result.Issues.Add(
-                            "Adopter does not meet the minimum experience requirement.");
-                    }
+                if (requiredLevel == 0)
+                {
+                    result.NeedsReview = true;
+                    result.Issues.Add(
+                        "Animal minimum experience requirement needs administrator review.");
+                }
+                else if (adopterLevel == 0)
+                {
+                    result.NeedsReview = true;
+                    result.Issues.Add(
+                        "Adopter experience level is invalid.");
+                }
+                else if (adopterLevel < requiredLevel)
+                {
+                    result.Issues.Add(
+                        "Adopter does not meet the minimum experience requirement.");
                 }
             }
+            else
+            {
+                result.NeedsReview = true;
+                result.Issues.Add(
+                    "Animal minimum experience requirement is missing.");
+            }
 
-            // Passed only when there are no issues requiring attention
+            // Determine final safety result
             result.Passed =
                 result.Issues.Count == 0 &&
                 !result.NeedsReview;
@@ -81,9 +117,13 @@ namespace PawFect_Match.Services
             return result;
         }
 
+        // Convert experience levels into numerical rankings
         private int GetExperienceRank(string level)
         {
-            switch (level.Trim().ToLower())
+            if (string.IsNullOrWhiteSpace(level))
+                return 0;
+
+            switch (level.Trim().ToLowerInvariant())
             {
                 case "beginner":
                     return 1;

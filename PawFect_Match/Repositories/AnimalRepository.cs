@@ -19,32 +19,34 @@ namespace PawFect_Match.Repositories
                 DatabaseConnection.GetConnection())
             {
                 string query = @"
-                    SELECT AnimalID, Name, Species, Breed, Age,
-                           Gender, Size, ActivityLevel, Description,
-                           PhotoPath, Status, CreatedAt, IsArchived
-                    FROM tbl_Animals
-                    WHERE Status = @Status
-                    AND IsArchived = 0
-                    ORDER BY CreatedAt DESC";
+                    SELECT a.AnimalID, a.Name, a.Species, a.Breed,
+                           a.Age, a.Gender, a.Size, a.ActivityLevel,
+                           a.Description, a.PhotoPath, a.Status,
+                           a.CreatedAt, a.IsArchived,
+                           d.TrainingStatus,
+                           c.Temperament, c.IndoorPreference
+                    FROM tbl_Animals a
+                    LEFT JOIN tbl_Dogs d ON a.AnimalID = d.AnimalID
+                    LEFT JOIN tbl_Cats c ON a.AnimalID = c.AnimalID
+                    WHERE a.Status = 'Available'
+                    AND a.IsArchived = 0
+                    ORDER BY a.CreatedAt DESC";
 
                 using (SqlCommand command =
                     new SqlCommand(query, connection))
                 {
-                    command.Parameters.Add(
-                        "@Status", SqlDbType.VarChar, 30).Value = "Available";
-
                     connection.Open();
 
-                    using (SqlDataReader reader = command.ExecuteReader())
+                    using (SqlDataReader reader =
+                        command.ExecuteReader())
                     {
                         while (reader.Read())
                         {
-                            Animal animal = CreateAnimalFromReader(reader);
+                            Animal animal =
+                                CreateAnimalFromReader(reader);
 
                             if (animal != null)
-                            {
                                 animals.Add(animal);
-                            }
                         }
                     }
                 }
@@ -56,15 +58,271 @@ namespace PawFect_Match.Repositories
         // Retrieve one animal using its ID
         public Animal GetAnimalByID(int animalID)
         {
+            if (animalID <= 0)
+                throw new ArgumentException("Invalid animal ID.");
+
             using (SqlConnection connection =
                 DatabaseConnection.GetConnection())
             {
                 string query = @"
-                    SELECT AnimalID, Name, Species, Breed, Age,
-                           Gender, Size, ActivityLevel, Description,
-                           PhotoPath, Status, CreatedAt, IsArchived
-                    FROM tbl_Animals
+                    SELECT a.AnimalID, a.Name, a.Species, a.Breed,
+                           a.Age, a.Gender, a.Size, a.ActivityLevel,
+                           a.Description, a.PhotoPath, a.Status,
+                           a.CreatedAt, a.IsArchived,
+                           d.TrainingStatus,
+                           c.Temperament, c.IndoorPreference
+                    FROM tbl_Animals a
+                    LEFT JOIN tbl_Dogs d ON a.AnimalID = d.AnimalID
+                    LEFT JOIN tbl_Cats c ON a.AnimalID = c.AnimalID
+                    WHERE a.AnimalID = @AnimalID
+                    AND a.IsArchived = 0";
+
+                using (SqlCommand command =
+                    new SqlCommand(query, connection))
+                {
+                    command.Parameters.Add(
+                        "@AnimalID", SqlDbType.Int).Value = animalID;
+
+                    connection.Open();
+
+                    using (SqlDataReader reader =
+                        command.ExecuteReader())
+                    {
+                        if (reader.Read())
+                            return CreateAnimalFromReader(reader);
+                    }
+                }
+            }
+
+            return null;
+        }
+
+        // Register a new animal with its subtype information
+        public int AddAnimal(Animal animal)
+        {
+            if (animal == null)
+                throw new ArgumentNullException(nameof(animal));
+
+            if (!(animal is Dog) && !(animal is Cat))
+                throw new ArgumentException(
+                    "Only Dog and Cat animals are supported.");
+
+            using (SqlConnection connection =
+                DatabaseConnection.GetConnection())
+            {
+                connection.Open();
+
+                using (SqlTransaction transaction =
+                    connection.BeginTransaction())
+                {
+                    try
+                    {
+                        string query = @"
+                            INSERT INTO tbl_Animals
+                            (
+                                Name, Species, Breed, Age, Gender,
+                                Size, ActivityLevel, Description,
+                                PhotoPath, Status, CreatedAt, IsArchived
+                            )
+                            VALUES
+                            (
+                                @Name, @Species, @Breed, @Age, @Gender,
+                                @Size, @ActivityLevel, @Description,
+                                @PhotoPath, @Status, @CreatedAt, @IsArchived
+                            );
+
+                            SELECT CAST(SCOPE_IDENTITY() AS INT);";
+
+                        int animalID;
+
+                        using (SqlCommand command =
+                            new SqlCommand(query, connection, transaction))
+                        {
+                            command.Parameters.Add(
+                                "@Name", SqlDbType.NVarChar, 100).Value =
+                                animal.Name;
+
+                            command.Parameters.Add(
+                                "@Species", SqlDbType.NVarChar, 30).Value =
+                                animal.Species;
+
+                            command.Parameters.Add(
+                                "@Breed", SqlDbType.NVarChar, 100).Value =
+                                animal.Breed;
+
+                            command.Parameters.Add(
+                                "@Age", SqlDbType.Int).Value = animal.Age;
+
+                            command.Parameters.Add(
+                                "@Gender", SqlDbType.NVarChar, 20).Value =
+                                animal.Gender;
+
+                            command.Parameters.Add(
+                                "@Size", SqlDbType.NVarChar, 30).Value =
+                                animal.Size;
+
+                            command.Parameters.Add(
+                                "@ActivityLevel", SqlDbType.NVarChar, 30).Value =
+                                animal.ActivityLevel;
+
+                            command.Parameters.Add(
+                                "@Description", SqlDbType.NVarChar, -1).Value =
+                                animal.Description;
+
+                            command.Parameters.Add(
+                                "@PhotoPath", SqlDbType.NVarChar, 500).Value =
+                                string.IsNullOrWhiteSpace(animal.PhotoPath)
+                                ? (object)DBNull.Value
+                                : animal.PhotoPath;
+
+                            command.Parameters.Add(
+                                "@Status", SqlDbType.NVarChar, 30).Value =
+                                "Available";
+
+                            command.Parameters.Add(
+                                "@CreatedAt", SqlDbType.DateTime2).Value =
+                                DateTime.Now;
+
+                            command.Parameters.Add(
+                                "@IsArchived", SqlDbType.Bit).Value = false;
+
+                            animalID =
+                                Convert.ToInt32(command.ExecuteScalar());
+                        }
+
+                        // Save Dog-specific information
+                        if (animal is Dog dog)
+                        {
+                            string dogQuery = @"
+                                INSERT INTO tbl_Dogs
+                                (AnimalID, TrainingStatus)
+                                VALUES
+                                (@AnimalID, @TrainingStatus)";
+
+                            using (SqlCommand command =
+                                new SqlCommand(
+                                    dogQuery, connection, transaction))
+                            {
+                                command.Parameters.Add(
+                                    "@AnimalID", SqlDbType.Int).Value =
+                                    animalID;
+
+                                command.Parameters.Add(
+                                    "@TrainingStatus",
+                                    SqlDbType.NVarChar, 50).Value =
+                                    dog.TrainingStatus ?? "";
+
+                                command.ExecuteNonQuery();
+                            }
+                        }
+
+                        // Save Cat-specific information
+                        else if (animal is Cat cat)
+                        {
+                            string catQuery = @"
+                                INSERT INTO tbl_Cats
+                                (AnimalID, Temperament, IndoorPreference)
+                                VALUES
+                                (@AnimalID, @Temperament, @IndoorPreference)";
+
+                            using (SqlCommand command =
+                                new SqlCommand(
+                                    catQuery, connection, transaction))
+                            {
+                                command.Parameters.Add(
+                                    "@AnimalID", SqlDbType.Int).Value =
+                                    animalID;
+
+                                command.Parameters.Add(
+                                    "@Temperament",
+                                    SqlDbType.NVarChar, 100).Value =
+                                    cat.Temperament ?? "";
+
+                                command.Parameters.Add(
+                                    "@IndoorPreference", SqlDbType.Bit).Value =
+                                    cat.IndoorPreference;
+
+                                command.ExecuteNonQuery();
+                            }
+                        }
+
+                        transaction.Commit();
+
+                        animal.AnimalID = animalID;
+                        animal.Status = "Available";
+                        animal.CreatedAt = DateTime.Now;
+                        animal.IsArchived = false;
+
+                        return animalID;
+                    }
+                    catch
+                    {
+                        transaction.Rollback();
+                        throw;
+                    }
+                }
+            }
+        }
+
+        // Mark an available animal as adopted
+        public bool MarkAnimalAsAdopted(int animalID)
+        {
+            if (animalID <= 0)
+                throw new ArgumentException("Invalid animal ID.");
+
+            using (SqlConnection connection =
+                DatabaseConnection.GetConnection())
+            {
+                connection.Open();
+
+                return MarkAnimalAsAdopted(
+                    animalID, connection, null);
+            }
+        }
+
+        // Mark an animal as adopted using an existing transaction
+        public bool MarkAnimalAsAdopted(
+            int animalID,
+            SqlConnection connection,
+            SqlTransaction transaction)
+        {
+            if (animalID <= 0)
+                throw new ArgumentException("Invalid animal ID.");
+
+            if (connection == null)
+                throw new ArgumentNullException(nameof(connection));
+
+            string query = @"
+                UPDATE tbl_Animals
+                SET Status = 'Adopted'
+                WHERE AnimalID = @AnimalID
+                AND Status = 'Available'
+                AND IsArchived = 0";
+
+            using (SqlCommand command =
+                new SqlCommand(query, connection, transaction))
+            {
+                command.Parameters.Add(
+                    "@AnimalID", SqlDbType.Int).Value = animalID;
+
+                return command.ExecuteNonQuery() > 0;
+            }
+        }
+
+        // Archive an animal that is still available
+        public bool ArchiveAnimal(int animalID)
+        {
+            if (animalID <= 0)
+                throw new ArgumentException("Invalid animal ID.");
+
+            using (SqlConnection connection =
+                DatabaseConnection.GetConnection())
+            {
+                string query = @"
+                    UPDATE tbl_Animals
+                    SET IsArchived = 1
                     WHERE AnimalID = @AnimalID
+                    AND Status = 'Available'
                     AND IsArchived = 0";
 
                 using (SqlCommand command =
@@ -75,17 +333,169 @@ namespace PawFect_Match.Repositories
 
                     connection.Open();
 
-                    using (SqlDataReader reader = command.ExecuteReader())
+                    return command.ExecuteNonQuery() > 0;
+                }
+            }
+        }
+
+        // Update animal information and subtype information
+        public bool UpdateAnimal(Animal animal)
+        {
+            if (animal == null)
+                throw new ArgumentNullException(nameof(animal));
+
+            if (animal.AnimalID <= 0)
+                throw new ArgumentException("Invalid animal ID.");
+
+            if (!(animal is Dog) && !(animal is Cat))
+                throw new ArgumentException(
+                    "Only Dog and Cat animals are supported.");
+
+            using (SqlConnection connection =
+                DatabaseConnection.GetConnection())
+            {
+                connection.Open();
+
+                using (SqlTransaction transaction =
+                    connection.BeginTransaction())
+                {
+                    try
                     {
-                        if (reader.Read())
+                        string query = @"
+                            UPDATE tbl_Animals
+                            SET Name = @Name,
+                                Breed = @Breed,
+                                Age = @Age,
+                                Gender = @Gender,
+                                Size = @Size,
+                                ActivityLevel = @ActivityLevel,
+                                Description = @Description,
+                                PhotoPath = @PhotoPath
+                            WHERE AnimalID = @AnimalID
+                            AND IsArchived = 0
+                            AND Status = 'Available'";
+
+                        int affectedRows;
+
+                        using (SqlCommand command =
+                            new SqlCommand(query, connection, transaction))
                         {
-                            return CreateAnimalFromReader(reader);
+                            command.Parameters.Add(
+                                "@Name", SqlDbType.NVarChar, 100).Value =
+                                animal.Name;
+
+                            command.Parameters.Add(
+                                "@Breed", SqlDbType.NVarChar, 100).Value =
+                                animal.Breed;
+
+                            command.Parameters.Add(
+                                "@Age", SqlDbType.Int).Value = animal.Age;
+
+                            command.Parameters.Add(
+                                "@Gender", SqlDbType.NVarChar, 20).Value =
+                                animal.Gender;
+
+                            command.Parameters.Add(
+                                "@Size", SqlDbType.NVarChar, 30).Value =
+                                animal.Size;
+
+                            command.Parameters.Add(
+                                "@ActivityLevel", SqlDbType.NVarChar, 30).Value =
+                                animal.ActivityLevel;
+
+                            command.Parameters.Add(
+                                "@Description", SqlDbType.NVarChar, -1).Value =
+                                animal.Description;
+
+                            command.Parameters.Add(
+                                "@PhotoPath", SqlDbType.NVarChar, 500).Value =
+                                string.IsNullOrWhiteSpace(animal.PhotoPath)
+                                ? (object)DBNull.Value
+                                : animal.PhotoPath;
+
+                            command.Parameters.Add(
+                                "@AnimalID", SqlDbType.Int).Value =
+                                animal.AnimalID;
+
+                            affectedRows = command.ExecuteNonQuery();
                         }
+
+                        if (affectedRows == 0)
+                        {
+                            transaction.Rollback();
+                            return false;
+                        }
+
+                        if (animal is Dog dog)
+                        {
+                            string dogQuery = @"
+                                UPDATE tbl_Dogs
+                                SET TrainingStatus = @TrainingStatus
+                                WHERE AnimalID = @AnimalID";
+
+                            using (SqlCommand command =
+                                new SqlCommand(
+                                    dogQuery, connection, transaction))
+                            {
+                                command.Parameters.Add(
+                                    "@TrainingStatus",
+                                    SqlDbType.NVarChar, 50).Value =
+                                    dog.TrainingStatus ?? "";
+
+                                command.Parameters.Add(
+                                    "@AnimalID", SqlDbType.Int).Value =
+                                    animal.AnimalID;
+
+                                if (command.ExecuteNonQuery() == 0)
+                                {
+                                    throw new InvalidOperationException(
+                                        "Dog subtype record was not found.");
+                                }
+                            }
+                        }
+                        else if (animal is Cat cat)
+                        {
+                            string catQuery = @"
+                                UPDATE tbl_Cats
+                                SET Temperament = @Temperament,
+                                    IndoorPreference = @IndoorPreference
+                                WHERE AnimalID = @AnimalID";
+
+                            using (SqlCommand command =
+                                new SqlCommand(
+                                    catQuery, connection, transaction))
+                            {
+                                command.Parameters.Add(
+                                    "@Temperament",
+                                    SqlDbType.NVarChar, 100).Value =
+                                    cat.Temperament ?? "";
+
+                                command.Parameters.Add(
+                                    "@IndoorPreference", SqlDbType.Bit).Value =
+                                    cat.IndoorPreference;
+
+                                command.Parameters.Add(
+                                    "@AnimalID", SqlDbType.Int).Value =
+                                    animal.AnimalID;
+
+                                if (command.ExecuteNonQuery() == 0)
+                                {
+                                    throw new InvalidOperationException(
+                                        "Cat subtype record was not found.");
+                                }
+                            }
+                        }
+
+                        transaction.Commit();
+                        return true;
+                    }
+                    catch
+                    {
+                        transaction.Rollback();
+                        throw;
                     }
                 }
             }
-
-            return null;
         }
 
         // Convert database records into Dog or Cat objects
@@ -95,22 +505,42 @@ namespace PawFect_Match.Repositories
 
             Animal animal;
 
-            if (species.Equals("Dog",
-                StringComparison.OrdinalIgnoreCase))
+            if (species.Equals(
+                "Dog", StringComparison.OrdinalIgnoreCase))
             {
-                animal = new Dog();
+                Dog dog = new Dog();
+
+                dog.TrainingStatus =
+                    reader["TrainingStatus"] == DBNull.Value
+                    ? ""
+                    : reader["TrainingStatus"].ToString();
+
+                animal = dog;
             }
-            else if (species.Equals("Cat",
-                StringComparison.OrdinalIgnoreCase))
+            else if (species.Equals(
+                "Cat", StringComparison.OrdinalIgnoreCase))
             {
-                animal = new Cat();
+                Cat cat = new Cat();
+
+                cat.Temperament =
+                    reader["Temperament"] == DBNull.Value
+                    ? ""
+                    : reader["Temperament"].ToString();
+
+                cat.IndoorPreference =
+                    reader["IndoorPreference"] != DBNull.Value &&
+                    Convert.ToBoolean(reader["IndoorPreference"]);
+
+                animal = cat;
             }
             else
             {
                 return null;
             }
 
-            animal.AnimalID = Convert.ToInt32(reader["AnimalID"]);
+            animal.AnimalID =
+                Convert.ToInt32(reader["AnimalID"]);
+
             animal.Name = reader["Name"].ToString();
             animal.Species = species;
             animal.Breed = reader["Breed"].ToString();
@@ -119,10 +549,19 @@ namespace PawFect_Match.Repositories
             animal.Size = reader["Size"].ToString();
             animal.ActivityLevel = reader["ActivityLevel"].ToString();
             animal.Description = reader["Description"].ToString();
-            animal.PhotoPath = reader["PhotoPath"].ToString();
+
+            animal.PhotoPath =
+                reader["PhotoPath"] == DBNull.Value
+                ? ""
+                : reader["PhotoPath"].ToString();
+
             animal.Status = reader["Status"].ToString();
-            animal.CreatedAt = Convert.ToDateTime(reader["CreatedAt"]);
-            animal.IsArchived = Convert.ToBoolean(reader["IsArchived"]);
+
+            animal.CreatedAt =
+                Convert.ToDateTime(reader["CreatedAt"]);
+
+            animal.IsArchived =
+                Convert.ToBoolean(reader["IsArchived"]);
 
             return animal;
         }
