@@ -175,5 +175,94 @@ namespace PawFect_Match.Repositories
                 }
             }
         }
+
+
+        // Save an adopter profile using an existing SQL transaction
+        public int AddAdopterProfile(
+            Adopter adopter,
+            SqlConnection connection,
+            SqlTransaction transaction)
+        {
+            if (adopter == null)
+            {
+                throw new ArgumentNullException("adopter");
+            }
+            string query = @"
+                INSERT INTO tbl_Adopters
+                (
+                    UserID, FullName, Phone, Address,
+                    PreferredAnimal, PreferredSize, HomeType,
+                    HasYard, HasFencedYard, ActivityLevel,
+                    HasOtherPets, OtherPetDetails,
+                    HasChildren, ChildrenAgeGroup, ExperienceLevel
+                )
+                VALUES
+                (
+                    @UserID, @FullName, @Phone, @Address,
+                    @PreferredAnimal, @PreferredSize, @HomeType,
+                    @HasYard, @HasFencedYard, @ActivityLevel,
+                    @HasOtherPets, @OtherPetDetails,
+                    @HasChildren, @ChildrenAgeGroup, @ExperienceLevel
+                );
+
+                SELECT CAST(SCOPE_IDENTITY() AS INT);";
+
+            using (SqlCommand command =
+                new SqlCommand(query, connection, transaction))
+            {
+                command.Parameters.Add("@UserID", SqlDbType.Int).Value =
+                    adopter.UserID;
+
+                command.Parameters.Add("@FullName", SqlDbType.NVarChar, 150).Value =
+                    adopter.FullName;
+
+                command.Parameters.Add("@Phone", SqlDbType.NVarChar, 30).Value =
+                    adopter.Phone;
+
+                command.Parameters.Add("@Address", SqlDbType.NVarChar, 255).Value =
+                    adopter.Address;
+
+                command.Parameters.Add("@PreferredAnimal", SqlDbType.NVarChar, 30).Value =
+                    adopter.PreferredAnimal;
+
+                command.Parameters.Add("@PreferredSize", SqlDbType.NVarChar, 30).Value =
+                    adopter.PreferredSize;
+
+                command.Parameters.Add("@HomeType", SqlDbType.NVarChar, 50).Value =
+                    adopter.HomeType;
+
+                command.Parameters.Add("@HasYard", SqlDbType.Bit).Value =
+                    adopter.HasYard;
+
+                command.Parameters.Add("@HasFencedYard", SqlDbType.Bit).Value =
+                    adopter.HasFencedYard;
+
+                command.Parameters.Add("@ActivityLevel", SqlDbType.NVarChar, 30).Value =
+                    adopter.ActivityLevel;
+
+                command.Parameters.Add("@HasOtherPets", SqlDbType.Bit).Value =
+                    adopter.HasOtherPets;
+
+                command.Parameters.Add("@OtherPetDetails", SqlDbType.NVarChar, 500).Value =
+                    adopter.OtherPetDetails;
+
+                command.Parameters.Add("@HasChildren", SqlDbType.Bit).Value =
+                    adopter.HasChildren;
+
+                command.Parameters.Add("@ChildrenAgeGroup", SqlDbType.NVarChar, 50).Value =
+                    adopter.ChildrenAgeGroup;
+
+                command.Parameters.Add("@ExperienceLevel", SqlDbType.NVarChar, 50).Value =
+                    adopter.ExperienceLevel;
+
+                int adopterID =
+                    Convert.ToInt32(command.ExecuteScalar());
+
+                adopter.AdopterID = adopterID;
+
+                return adopterID;
+            }
+        }
+
     }
 }

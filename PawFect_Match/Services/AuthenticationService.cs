@@ -1,8 +1,10 @@
-﻿
+﻿using PawFect_Match.Helpers;
 using PawFect_Match.Models;
 using PawFect_Match.Repositories;
 using System;
 using System.Security.Cryptography;
+using System.Data.SqlClient;
+using PawFect_Match.Data;
 
 namespace PawFect_Match.Services
 {
@@ -155,7 +157,81 @@ namespace PawFect_Match.Services
             }
 
             // Login successful
+            SessionContext.Login(user);
             return user;
+        }
+
+        // Register a new adopter account and profile
+        public int RegisterAdopter(Adopter adopter, string password)
+        {
+            if (adopter == null)
+            {
+                throw new ArgumentNullException("adopter");
+            }
+
+            if (!ValidateRegistration(
+                adopter.Username,
+                adopter.Email,
+                password))
+            {
+                throw new ArgumentException(
+                    "Invalid registration information. Password must contain at least 8 characters.");
+            }
+
+            UserRepository userRepository = new UserRepository();
+            AdopterRepository adopterRepository = new AdopterRepository();
+
+            // Check for duplicate username
+            if (userRepository.UsernameExists(adopter.Username))
+            {
+                throw new InvalidOperationException(
+                    "Username is already taken.");
+            }
+
+            // Check for duplicate email
+            if (userRepository.EmailExists(adopter.Email))
+            {
+                throw new InvalidOperationException(
+                    "Email is already registered.");
+            }
+
+            // Hash the password before saving
+            adopter.PasswordHash = HashPassword(password);
+
+            using (SqlConnection connection =
+                DatabaseConnection.GetConnection())
+            {
+                connection.Open();
+
+                using (SqlTransaction transaction =
+                    connection.BeginTransaction())
+                {
+                    try
+                    {
+                        // Save the user account first
+                        userRepository.AddUser(
+                            adopter,
+                            connection,
+                            transaction);
+
+                        // Save the adopter profile using the generated UserID
+                        adopterRepository.AddAdopterProfile(
+                            adopter,
+                            connection,
+                            transaction);
+
+                        // Save both records permanently
+                        transaction.Commit();
+
+                        return adopter.UserID;
+                    }
+                    catch
+                    {
+                        transaction.Rollback();
+                        throw;
+                    }
+                }
+            }
         }
 
     }
