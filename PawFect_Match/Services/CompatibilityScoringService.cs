@@ -23,31 +23,32 @@ namespace PawFect_Match.Services
             AnimalRequirement requirement,
             int applicationID)
         {
-            // Validate required information
-            if (adopter == null || animal == null || requirement == null)
-            {
-                throw new ArgumentNullException(
-                    "Adopter, animal, and requirements are required.");
-            }
+            if (adopter == null)
+                throw new ArgumentNullException(nameof(adopter));
+
+            if (animal == null)
+                throw new ArgumentNullException(nameof(animal));
+
+            if (requirement == null)
+                throw new ArgumentNullException(nameof(requirement));
 
             if (applicationID <= 0)
-            {
                 throw new ArgumentException("Invalid application ID.");
-            }
 
-            // SAFETY VALIDATION FIRST
+            // SAFETY VALIDATION MUST HAPPEN BEFORE SCORING.
             SafetyCheckResult safetyResult =
                 _safetyCheckService.CheckAdopter(adopter, requirement);
 
-            if (!safetyResult.Passed)
+            if (!safetyResult.Passed || safetyResult.NeedsReview)
             {
                 throw new InvalidOperationException(
-                    "Compatibility scoring cannot proceed. " +
-                    "Safety validation failed or requires administrator review.");
+                    "Scoring cannot proceed because safety validation failed " +
+                    "or administrator review is required.");
             }
 
-            CompatibilityResult result = new CompatibilityResult();
+            ValidateScoringInformation(adopter, animal);
 
+            CompatibilityResult result = new CompatibilityResult();
             result.ApplicationID = applicationID;
 
             decimal totalScore = 0;
@@ -56,86 +57,302 @@ namespace PawFect_Match.Services
                 new List<CompatibilityScoreDetail>();
 
             // 1. Animal Type - 20%
+            decimal animalTypeFactor =
+                GetPreferenceMatch(
+                    adopter.PreferredAnimal,
+                    animal.Species);
+
             AddScore(details, ref totalScore,
-                "Animal Type", 20,
-                adopter.PreferredAnimal, animal.Species);
+                "Animal Type", 20, animalTypeFactor);
 
             // 2. Animal Size - 15%
+            decimal sizeFactor =
+                GetRankedMatch(
+                    adopter.PreferredSize,
+                    animal.Size,
+                    "Small", "Medium", "Large");
+
             AddScore(details, ref totalScore,
-                "Animal Size", 15,
-                adopter.PreferredSize, animal.Size);
+                "Animal Size", 15, sizeFactor);
 
             // 3. Living Arrangement - 20%
+            decimal livingArrangementFactor =
+                GetLivingArrangementMatch(adopter, animal);
+
             AddScore(details, ref totalScore,
-                "Living Arrangement", 20,
-                "Any", "Any");
+                "Living Arrangement", 20, livingArrangementFactor);
 
-            // 4. Yard Availability - 15%
-            string yardRequirement = "Any";
+            // 4. Yard / Space - 15%
+            decimal yardFactor;
 
-            if (animal.Species == "Dog" &&
-                animal.Size == "Large")
+            if (requirement.RequiresFencedYard)
             {
-                yardRequirement = "Yard";
+                yardFactor = adopter.HasFencedYard ? 1.0m : 0.0m;
+            }
+            else
+            {
+                yardFactor = adopter.HasYard ? 1.0m : 0.5m;
             }
 
-            string adopterYard =
-                adopter.HasYard ? "Yard" : "No Yard";
-
             AddScore(details, ref totalScore,
-                "Yard Availability", 15,
-                adopterYard, yardRequirement);
+                "Yard / Space", 15, yardFactor);
 
             // 5. Activity Level - 20%
+            decimal activityFactor =
+                GetRankedMatch(
+                    adopter.ActivityLevel,
+                    animal.ActivityLevel,
+                    "Low", "Moderate", "High");
+
             AddScore(details, ref totalScore,
-                "Activity Level", 20,
-                adopter.ActivityLevel, animal.ActivityLevel);
+                "Activity Level", 20, activityFactor);
 
             // 6. Other Pets - 10%
-            AddScore(details, ref totalScore,
-                "Other Pets", 10,
-                "Any", "Any");
+            decimal otherPetsFactor;
 
-            // Prepare the result
+            if (!adopter.HasOtherPets)
+            {
+                otherPetsFactor = 1.0m;
+            }
+            else if (requirement.GoodWithOtherPets == true)
+            {
+                otherPetsFactor = 1.0m;
+            }
+            else
+            {
+                throw new InvalidOperationException(
+                    "Other-pet compatibility must be verified before scoring.");
+            }
+
+            AddScore(details, ref totalScore,
+                "Other Pets", 10, otherPetsFactor);
+
+            // Prepare the result.
             result.TotalScore = totalScore;
             result.Details = details;
             result.SafetyPassed = true;
             result.SafetyNotes = "All safety requirements passed.";
 
-            // Save the overall score and scoring details
+            // Save the score and its individual criteria.
             _compatibilityRepository.SaveCompatibilityResult(result);
 
             return result;
         }
 
+        // Validate information required for compatibility scoring.
+        private void ValidateScoringInformation(
+            Adopter adopter,
+            Animal animal)
+        {
+            if (string.IsNullOrWhiteSpace(adopter.PreferredAnimal))
+                throw new InvalidOperationException(
+                    "Adopter animal preference requires verification.");
+
+            if (string.IsNullOrWhiteSpace(adopter.PreferredSize))
+                throw new InvalidOperationException(
+                    "Adopter size preference requires verification.");
+
+            if (string.IsNullOrWhiteSpace(adopter.HomeType))
+                throw new InvalidOperationException(
+                    "Adopter home type requires verification.");
+
+            if (string.IsNullOrWhiteSpace(adopter.ActivityLevel))
+                throw new InvalidOperationException(
+                    "Adopter activity level requires verification.");
+
+            if (string.IsNullOrWhiteSpace(animal.Species))
+                throw new InvalidOperationException(
+                    "Animal species requires verification.");
+
+            if (string.IsNullOrWhiteSpace(animal.Size))
+                throw new InvalidOperationException(
+                    "Animal size requires verification.");
+
+            if (string.IsNullOrWhiteSpace(animal.ActivityLevel))
+                throw new InvalidOperationException(
+                    "Animal activity level requires verification.");
+
+            ValidatePreference(adopter.PreferredAnimal, "Dog", "Cat");
+            ValidatePreference(adopter.PreferredSize,
+                "Small", "Medium", "Large");
+            ValidatePreference(adopter.ActivityLevel,
+                "Low", "Moderate", "High");
+
+            ValidatePreference(animal.Species, "Dog", "Cat");
+            ValidatePreference(animal.Size,
+                "Small", "Medium", "Large");
+            ValidatePreference(animal.ActivityLevel,
+                "Low", "Moderate", "High");
+        }
+
+        // Ensure a value belongs to its supported options.
+        private void ValidatePreference(
+            string value,
+            params string[] allowedValues)
+        {
+            if (value.Trim().Equals(
+                "No preference",
+                StringComparison.OrdinalIgnoreCase))
+            {
+                return;
+            }
+
+            foreach (string allowedValue in allowedValues)
+            {
+                if (value.Trim().Equals(
+                    allowedValue,
+                    StringComparison.OrdinalIgnoreCase))
+                {
+                    return;
+                }
+            }
+
+            throw new InvalidOperationException(
+                "The value '" + value +
+                "' is not recognized and requires verification.");
+        }
+
+        // Compare adopter preference with animal information.
+        private decimal GetPreferenceMatch(
+            string adopterPreference,
+            string animalValue)
+        {
+            if (adopterPreference.Trim().Equals(
+                "No preference",
+                StringComparison.OrdinalIgnoreCase))
+            {
+                return 1.0m;
+            }
+
+            return adopterPreference.Trim().Equals(
+                animalValue.Trim(),
+                StringComparison.OrdinalIgnoreCase)
+                ? 1.0m
+                : 0.0m;
+        }
+
+        // Compare values using the defined ranking system.
+        private decimal GetRankedMatch(
+            string adopterValue,
+            string animalValue,
+            string first,
+            string second,
+            string third)
+        {
+            if (adopterValue.Trim().Equals(
+                "No preference",
+                StringComparison.OrdinalIgnoreCase))
+            {
+                return 1.0m;
+            }
+
+            if (adopterValue.Trim().Equals(
+                animalValue.Trim(),
+                StringComparison.OrdinalIgnoreCase))
+            {
+                return 1.0m;
+            }
+
+            int adopterRank =
+                GetRank(adopterValue, first, second, third);
+
+            int animalRank =
+                GetRank(animalValue, first, second, third);
+
+            if (adopterRank == 0 || animalRank == 0)
+            {
+                throw new InvalidOperationException(
+                    "Ranking information requires verification.");
+            }
+
+            // Adjacent levels receive a partial match.
+            if (Math.Abs(adopterRank - animalRank) == 1)
+                return 0.5m;
+
+            return 0.0m;
+        }
+
+        // Convert a ranked value into its numerical position.
+        private int GetRank(
+            string value,
+            string first,
+            string second,
+            string third)
+        {
+            if (value.Trim().Equals(
+                first, StringComparison.OrdinalIgnoreCase))
+                return 1;
+
+            if (value.Trim().Equals(
+                second, StringComparison.OrdinalIgnoreCase))
+                return 2;
+
+            if (value.Trim().Equals(
+                third, StringComparison.OrdinalIgnoreCase))
+                return 3;
+
+            return 0;
+        }
+
+        // Evaluate the adopter's living arrangement.
+        private decimal GetLivingArrangementMatch(
+            Adopter adopter,
+            Animal animal)
+        {
+            string homeType = adopter.HomeType.Trim();
+
+            // Project scoring rule: a house receives a full match.
+            if (homeType.Equals(
+                "House", StringComparison.OrdinalIgnoreCase))
+            {
+                return 1.0m;
+            }
+
+            // Project scoring rule: apartment suitability.
+            if (homeType.Equals(
+                "Apartment", StringComparison.OrdinalIgnoreCase))
+            {
+                if (animal.Species.Equals(
+                    "Cat", StringComparison.OrdinalIgnoreCase))
+                {
+                    return 1.0m;
+                }
+
+                if (animal.Species.Equals(
+                    "Dog", StringComparison.OrdinalIgnoreCase))
+                {
+                    if (animal.Size.Equals(
+                        "Small", StringComparison.OrdinalIgnoreCase))
+                        return 1.0m;
+
+                    if (animal.Size.Equals(
+                        "Medium", StringComparison.OrdinalIgnoreCase))
+                        return 0.5m;
+
+                    if (animal.Size.Equals(
+                        "Large", StringComparison.OrdinalIgnoreCase))
+                        return 0.0m;
+                }
+            }
+
+            throw new InvalidOperationException(
+                "The living arrangement requires administrator verification.");
+        }
+
+        // Calculate and store one scoring criterion.
         private void AddScore(
             List<CompatibilityScoreDetail> details,
             ref decimal totalScore,
             string criterion,
             decimal weight,
-            string adopterValue,
-            string animalValue)
+            decimal matchFactor)
         {
-            decimal matchFactor = 0;
-
-            if (string.Equals(adopterValue, "Any",
-                StringComparison.OrdinalIgnoreCase) ||
-                string.Equals(animalValue, "Any",
-                StringComparison.OrdinalIgnoreCase))
+            if (matchFactor < 0.0m || matchFactor > 1.0m)
             {
-                matchFactor = 1;
+                throw new ArgumentOutOfRangeException(
+                    nameof(matchFactor),
+                    "Match factor must be between 0 and 1.");
             }
-            else if (!string.IsNullOrWhiteSpace(adopterValue) &&
-                     !string.IsNullOrWhiteSpace(animalValue))
-            {
-                matchFactor = string.Equals(
-                    adopterValue.Trim(),
-                    animalValue.Trim(),
-                    StringComparison.OrdinalIgnoreCase)
-                    ? 1 : 0;
-            }
-
-            decimal earnedPoints = weight * matchFactor;
 
             CompatibilityScoreDetail detail =
                 new CompatibilityScoreDetail();
@@ -143,11 +360,11 @@ namespace PawFect_Match.Services
             detail.CriterionName = criterion;
             detail.Weight = weight;
             detail.MatchFactor = matchFactor;
-            detail.EarnedPoints = earnedPoints;
+            detail.EarnedPoints = weight * matchFactor;
 
             details.Add(detail);
 
-            totalScore += earnedPoints;
+            totalScore += detail.EarnedPoints;
         }
     }
 }

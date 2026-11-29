@@ -22,20 +22,20 @@ namespace PawFect_Match.Services
                 new AuthorizationService();
         }
 
-        // Register requirements for an animal
-        public void AddRequirements(
-            AnimalRequirement requirement)
+        // Register requirements for an animal.
+        public void AddRequirements(AnimalRequirement requirement)
         {
             _authorizationService.RequireAdmin();
 
             ValidateRequirement(requirement);
 
-            // New requirements must be verified explicitly.
-            // Do not automatically mark them as verified.
+            // New requirements must always be verified manually.
+            requirement.RequirementsVerified = false;
+
             _requirementRepository.AddRequirements(requirement);
         }
 
-        // Retrieve requirements for a specific animal
+        // Retrieve requirements for a specific animal.
         public AnimalRequirement GetRequirements(int animalID)
         {
             _authorizationService.RequireLogin();
@@ -47,17 +47,18 @@ namespace PawFect_Match.Services
                 .GetRequirementsByAnimalID(animalID);
         }
 
-        // Update existing animal requirements
-        public void UpdateRequirements(
-            AnimalRequirement requirement)
+        // Update existing animal requirements.
+        public void UpdateRequirements(AnimalRequirement requirement)
         {
             _authorizationService.RequireAdmin();
 
             ValidateRequirement(requirement);
 
+            // Any change requires verification again.
+            requirement.RequirementsVerified = false;
+
             bool updated =
-                _requirementRepository.UpdateRequirements(
-                    requirement);
+                _requirementRepository.UpdateRequirements(requirement);
 
             if (!updated)
             {
@@ -66,7 +67,7 @@ namespace PawFect_Match.Services
             }
         }
 
-        // Verify requirements after an admin checks the information
+        // Verify requirements after an administrator checks them.
         public void VerifyRequirements(int animalID)
         {
             _authorizationService.RequireAdmin();
@@ -87,8 +88,7 @@ namespace PawFect_Match.Services
             requirement.RequirementsVerified = true;
 
             bool updated =
-                _requirementRepository.UpdateRequirements(
-                    requirement);
+                _requirementRepository.UpdateRequirements(requirement);
 
             if (!updated)
             {
@@ -97,7 +97,7 @@ namespace PawFect_Match.Services
             }
         }
 
-        // Validate requirement information
+        // Validate requirement information.
         private void ValidateRequirement(
             AnimalRequirement requirement)
         {
@@ -107,36 +107,47 @@ namespace PawFect_Match.Services
             if (requirement.AnimalID <= 0)
                 throw new ArgumentException("Invalid animal ID.");
 
-            if (string.IsNullOrWhiteSpace(
+            // Minimum experience is optional in the database.
+            // A missing value will be handled as Needs Review
+            // by the safety-check service.
+            if (!string.IsNullOrWhiteSpace(
                 requirement.MinimumExperience))
             {
-                throw new ArgumentException(
-                    "Minimum experience is required.");
+                string experience =
+                    requirement.MinimumExperience.Trim();
+
+                if (!experience.Equals(
+                        "Beginner",
+                        StringComparison.OrdinalIgnoreCase) &&
+                    !experience.Equals(
+                        "Intermediate",
+                        StringComparison.OrdinalIgnoreCase) &&
+                    !experience.Equals(
+                        "Experienced",
+                        StringComparison.OrdinalIgnoreCase))
+                {
+                    throw new ArgumentException(
+                        "Minimum experience must be Beginner, Intermediate, or Experienced.");
+                }
+
+                requirement.MinimumExperience = experience;
             }
-
-            string experience =
-                requirement.MinimumExperience.Trim();
-
-            if (!experience.Equals(
-                    "Beginner",
-                    StringComparison.OrdinalIgnoreCase) &&
-                !experience.Equals(
-                    "Intermediate",
-                    StringComparison.OrdinalIgnoreCase) &&
-                !experience.Equals(
-                    "Experienced",
-                    StringComparison.OrdinalIgnoreCase))
+            else
             {
-                throw new ArgumentException(
-                    "Minimum experience must be Beginner, Intermediate, or Experienced.");
+                requirement.MinimumExperience = null;
             }
-
-            requirement.MinimumExperience = experience;
 
             requirement.RequirementNotes =
-                requirement.RequirementNotes == null
-                ? ""
+                string.IsNullOrWhiteSpace(requirement.RequirementNotes)
+                ? null
                 : requirement.RequirementNotes.Trim();
+
+            if (requirement.RequirementNotes != null &&
+                requirement.RequirementNotes.Length > 1000)
+            {
+                throw new ArgumentException(
+                    "Requirement notes cannot exceed 1000 characters.");
+            }
         }
     }
 }

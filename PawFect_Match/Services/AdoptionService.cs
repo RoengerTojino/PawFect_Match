@@ -1,5 +1,6 @@
 ﻿
 using System;
+using System.Data;
 using System.Data.SqlClient;
 using PawFect_Match.Data;
 using PawFect_Match.Helpers;
@@ -12,35 +13,29 @@ namespace PawFect_Match.Services
     {
         private readonly AuthorizationService _authorizationService;
         private readonly AnimalRepository _animalRepository;
-        private readonly ApplicationRepository _applicationRepository;
         private readonly AdoptionHistoryRepository _historyRepository;
 
         public AdoptionService()
         {
             _authorizationService = new AuthorizationService();
             _animalRepository = new AnimalRepository();
-            _applicationRepository = new ApplicationRepository();
             _historyRepository = new AdoptionHistoryRepository();
         }
 
-        // Complete an approved adoption
+        // Complete an approved adoption.
         public AdoptionHistory CompleteAdoption(
             AdoptionApplication application,
             string notes)
         {
-            // Only administrators can complete adoptions.
             _authorizationService.RequireAdmin();
 
             if (application == null)
-            {
                 throw new ArgumentNullException(nameof(application));
-            }
 
-            if (application.ApplicationID <= 0 ||
-                application.AnimalID <= 0)
+            if (application.ApplicationID <= 0)
             {
                 throw new ArgumentException(
-                    "Invalid application or animal information.");
+                    "Invalid application ID.");
             }
 
             if (application.Status != ApplicationStatus.Approved)
@@ -62,37 +57,59 @@ namespace PawFect_Match.Services
                 connection.Open();
 
                 using (SqlTransaction transaction =
-                    connection.BeginTransaction())
+                    connection.BeginTransaction(IsolationLevel.Serializable))
                 {
                     try
                     {
-                        // Verify the application is still approved.
-                        bool isApproved =
-                            _applicationRepository.IsApplicationApproved(
-                                application.ApplicationID,
-                                connection,
-                                transaction);
+                        // Retrieve the real animal ID from the approved
+                        // application while locking the application row.
+                        string applicationQuery = @"
+                            SELECT AnimalID
+                            FROM tbl_Applications WITH (UPDLOCK, HOLDLOCK)
+                            WHERE ApplicationID = @ApplicationID
+                            AND Status = 'Approved'";
 
-                        if (!isApproved)
+                        int animalID;
+
+                        using (SqlCommand command =
+                            new SqlCommand(
+                                applicationQuery,
+                                connection,
+                                transaction))
                         {
-                            throw new InvalidOperationException(
-                                "The application is no longer approved.");
+                            command.Parameters.Add(
+                                "@ApplicationID", SqlDbType.Int).Value =
+                                application.ApplicationID;
+
+                            object databaseAnimalID =
+                                command.ExecuteScalar();
+
+                            if (databaseAnimalID == null ||
+                                databaseAnimalID == DBNull.Value)
+                            {
+                                throw new InvalidOperationException(
+                                    "The application does not exist or is no longer approved.");
+                            }
+
+                            animalID = Convert.ToInt32(databaseAnimalID);
                         }
 
-                        // Mark the animal as adopted.
+                        // Mark the actual animal linked to the approved
+                        // application as adopted.
                         bool animalUpdated =
                             _animalRepository.MarkAnimalAsAdopted(
-                                application.AnimalID,
+                                animalID,
                                 connection,
                                 transaction);
 
                         if (!animalUpdated)
                         {
                             throw new InvalidOperationException(
-                                "The animal is no longer available for adoption.");
+                                "The animal is no longer available for adoption " +
+                                "or has already been adopted.");
                         }
 
-                        // Save the adoption history.
+                        // Insert the adoption history in the same transaction.
                         int adoptionID =
                             _historyRepository.AddAdoptionHistory(
                                 history,
@@ -105,9 +122,14 @@ namespace PawFect_Match.Services
                                 "Failed to save adoption history.");
                         }
 
-                        // Commit all database changes.
+                        history.AdoptionID = adoptionID;
+
+                        // Commit all changes together.
                         transaction.Commit();
 
+                        // The application remains Approved.
+                        // The animal's status and adoption history
+                        // indicate that the adoption was completed.
                         application.Status = ApplicationStatus.Approved;
 
                         return history;

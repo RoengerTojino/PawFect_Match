@@ -9,24 +9,19 @@ namespace PawFect_Match.Repositories
 {
     public class AnimalRequirementRepository
     {
-        // Add requirements for an animal
+        // Add requirements for an animal.
         public void AddRequirements(AnimalRequirement requirement)
         {
             ValidateRequirement(requirement);
+
+            // Never allow newly inserted requirements to be
+            // automatically marked as verified.
+            requirement.RequirementsVerified = false;
 
             using (SqlConnection connection =
                 DatabaseConnection.GetConnection())
             {
                 string query = @"
-                    IF EXISTS (
-                        SELECT 1
-                        FROM tbl_AnimalRequirements
-                        WHERE AnimalID = @AnimalID
-                    )
-                    BEGIN
-                        THROW 50001, 'Requirements already exist for this animal.', 1;
-                    END;
-
                     INSERT INTO tbl_AnimalRequirements
                     (
                         AnimalID,
@@ -59,7 +54,7 @@ namespace PawFect_Match.Repositories
             }
         }
 
-        // Retrieve requirements for a specific animal
+        // Retrieve requirements for a specific animal.
         public AnimalRequirement GetRequirementsByAnimalID(int animalID)
         {
             if (animalID <= 0)
@@ -99,7 +94,7 @@ namespace PawFect_Match.Repositories
             }
         }
 
-        // Update existing animal requirements
+        // Update existing animal requirements.
         public bool UpdateRequirements(AnimalRequirement requirement)
         {
             ValidateRequirement(requirement);
@@ -129,7 +124,7 @@ namespace PawFect_Match.Repositories
             }
         }
 
-        // Validate requirement data
+        // Validate requirement data.
         private void ValidateRequirement(AnimalRequirement requirement)
         {
             if (requirement == null)
@@ -138,15 +133,36 @@ namespace PawFect_Match.Repositories
             if (requirement.AnimalID <= 0)
                 throw new ArgumentException("Invalid animal ID.");
 
-            if (string.IsNullOrWhiteSpace(
+            if (!string.IsNullOrWhiteSpace(
                 requirement.MinimumExperience))
             {
+                string experience =
+                    requirement.MinimumExperience.Trim();
+
+                if (!experience.Equals(
+                        "Beginner",
+                        StringComparison.OrdinalIgnoreCase) &&
+                    !experience.Equals(
+                        "Intermediate",
+                        StringComparison.OrdinalIgnoreCase) &&
+                    !experience.Equals(
+                        "Experienced",
+                        StringComparison.OrdinalIgnoreCase))
+                {
+                    throw new ArgumentException(
+                        "Invalid minimum experience value.");
+                }
+            }
+
+            if (requirement.RequirementNotes != null &&
+                requirement.RequirementNotes.Length > 1000)
+            {
                 throw new ArgumentException(
-                    "Minimum experience is required.");
+                    "Requirement notes cannot exceed 1000 characters.");
             }
         }
 
-        // Add SQL parameters
+        // Add SQL parameters.
         private void AddRequirementParameters(
             SqlCommand command,
             AnimalRequirement requirement)
@@ -161,26 +177,34 @@ namespace PawFect_Match.Repositories
 
             command.Parameters.Add(
                 "@GoodWithChildren", SqlDbType.Bit).Value =
-                requirement.GoodWithChildren;
+                requirement.GoodWithChildren.HasValue
+                ? (object)requirement.GoodWithChildren.Value
+                : DBNull.Value;
 
             command.Parameters.Add(
                 "@GoodWithOtherPets", SqlDbType.Bit).Value =
-                requirement.GoodWithOtherPets;
+                requirement.GoodWithOtherPets.HasValue
+                ? (object)requirement.GoodWithOtherPets.Value
+                : DBNull.Value;
 
             command.Parameters.Add(
-                "@MinimumExperience", SqlDbType.VarChar, 30).Value =
-                requirement.MinimumExperience.Trim();
+                "@MinimumExperience", SqlDbType.NVarChar, 30).Value =
+                string.IsNullOrWhiteSpace(requirement.MinimumExperience)
+                ? (object)DBNull.Value
+                : requirement.MinimumExperience.Trim();
 
             command.Parameters.Add(
-                "@RequirementNotes", SqlDbType.NVarChar, -1).Value =
-                requirement.RequirementNotes ?? "";
+                "@RequirementNotes", SqlDbType.NVarChar, 1000).Value =
+                string.IsNullOrWhiteSpace(requirement.RequirementNotes)
+                ? (object)DBNull.Value
+                : requirement.RequirementNotes.Trim();
 
             command.Parameters.Add(
                 "@RequirementsVerified", SqlDbType.Bit).Value =
                 requirement.RequirementsVerified;
         }
 
-        // Convert database record into an AnimalRequirement object
+        // Convert database record into an AnimalRequirement object.
         private AnimalRequirement ReadRequirement(SqlDataReader reader)
         {
             return new AnimalRequirement
@@ -191,19 +215,23 @@ namespace PawFect_Match.Repositories
                     Convert.ToBoolean(reader["RequiresFencedYard"]),
 
                 GoodWithChildren =
-                    Convert.ToBoolean(reader["GoodWithChildren"]),
+                    reader["GoodWithChildren"] == DBNull.Value
+                    ? (bool?)null
+                    : Convert.ToBoolean(reader["GoodWithChildren"]),
 
                 GoodWithOtherPets =
-                    Convert.ToBoolean(reader["GoodWithOtherPets"]),
+                    reader["GoodWithOtherPets"] == DBNull.Value
+                    ? (bool?)null
+                    : Convert.ToBoolean(reader["GoodWithOtherPets"]),
 
                 MinimumExperience =
                     reader["MinimumExperience"] == DBNull.Value
-                    ? ""
+                    ? null
                     : reader["MinimumExperience"].ToString(),
 
                 RequirementNotes =
                     reader["RequirementNotes"] == DBNull.Value
-                    ? ""
+                    ? null
                     : reader["RequirementNotes"].ToString(),
 
                 RequirementsVerified =

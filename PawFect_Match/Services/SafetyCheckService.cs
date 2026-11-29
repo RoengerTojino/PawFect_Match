@@ -12,118 +12,94 @@ namespace PawFect_Match.Services
         {
             SafetyCheckResult result = new SafetyCheckResult();
 
-            // Check for missing information
-            if (adopter == null)
+            if (adopter == null || requirement == null)
             {
                 result.NeedsReview = true;
                 result.Issues.Add(
-                    "Adopter information is missing.");
-            }
+                    "Adopter information or animal requirements are missing.");
 
-            if (requirement == null)
-            {
-                result.NeedsReview = true;
-                result.Issues.Add(
-                    "Animal requirements are missing.");
-            }
-
-            if (result.NeedsReview)
                 return result;
+            }
 
-            // Requirements must be verified first
             if (!requirement.RequirementsVerified)
             {
                 result.NeedsReview = true;
                 result.Issues.Add(
                     "Animal requirements have not been verified.");
-
-                return result;
-            }
-
-            // Validate adopter information
-            if (string.IsNullOrWhiteSpace(adopter.ExperienceLevel))
-            {
-                result.NeedsReview = true;
-                result.Issues.Add(
-                    "Adopter experience level is missing.");
             }
 
             // Check fenced yard requirement
             if (requirement.RequiresFencedYard &&
                 !adopter.HasFencedYard)
             {
+                result.Passed = false;
                 result.Issues.Add(
                     "This animal requires a fenced yard.");
             }
 
-            // Check children compatibility
-            if (adopter.HasChildren &&
-                !requirement.GoodWithChildren)
+            // Check compatibility with children
+            if (adopter.HasChildren)
             {
-                result.Issues.Add(
-                    "This animal is not marked as suitable for children.");
-            }
-
-            // Check other pets compatibility
-            if (adopter.HasOtherPets &&
-                !requirement.GoodWithOtherPets)
-            {
-                result.Issues.Add(
-                    "This animal is not marked as suitable for other pets.");
-            }
-
-            // Check minimum experience requirement
-            if (!string.IsNullOrWhiteSpace(
-                requirement.MinimumExperience))
-            {
-                int requiredLevel =
-                    GetExperienceRank(
-                        requirement.MinimumExperience);
-
-                int adopterLevel =
-                    GetExperienceRank(
-                        adopter.ExperienceLevel);
-
-                if (requiredLevel == 0)
+                if (requirement.GoodWithChildren == null)
                 {
                     result.NeedsReview = true;
                     result.Issues.Add(
-                        "Animal minimum experience requirement needs administrator review.");
+                        "Compatibility with children is unknown.");
                 }
-                else if (adopterLevel == 0)
+                else if (requirement.GoodWithChildren == false)
+                {
+                    result.Passed = false;
+                    result.Issues.Add(
+                        "This animal is not suitable for a home with children.");
+                }
+            }
+
+            // Check compatibility with other pets
+            if (adopter.HasOtherPets)
+            {
+                if (requirement.GoodWithOtherPets == null)
                 {
                     result.NeedsReview = true;
                     result.Issues.Add(
-                        "Adopter experience level is invalid.");
+                        "Compatibility with other pets is unknown.");
                 }
-                else if (adopterLevel < requiredLevel)
+                else if (requirement.GoodWithOtherPets == false)
                 {
+                    result.Passed = false;
                     result.Issues.Add(
-                        "Adopter does not meet the minimum experience requirement.");
+                        "This animal is not suitable for a home with other pets.");
                 }
             }
-            else
+
+            // Check minimum experience level
+            int adopterExperience =
+                GetExperienceRank(adopter.ExperienceLevel);
+
+            int requiredExperience =
+                GetExperienceRank(requirement.MinimumExperience);
+
+            if (adopterExperience == 0 || requiredExperience == 0)
             {
                 result.NeedsReview = true;
                 result.Issues.Add(
-                    "Animal minimum experience requirement is missing.");
+                    "Adopter or animal experience requirements need verification.");
             }
-
-            // Determine final safety result
-            result.Passed =
-                result.Issues.Count == 0 &&
-                !result.NeedsReview;
+            else if (adopterExperience < requiredExperience)
+            {
+                result.Passed = false;
+                result.Issues.Add(
+                    "The adopter does not meet the minimum experience requirement.");
+            }
 
             return result;
         }
 
-        // Convert experience levels into numerical rankings
-        private int GetExperienceRank(string level)
+        private int GetExperienceRank(string experience)
         {
-            if (string.IsNullOrWhiteSpace(level))
+            if (string.IsNullOrWhiteSpace(experience))
                 return 0;
 
-            switch (level.Trim().ToLowerInvariant())
+            switch (experience.Trim().ToLowerInvariant())
             {
                 case "beginner":
                     return 1;

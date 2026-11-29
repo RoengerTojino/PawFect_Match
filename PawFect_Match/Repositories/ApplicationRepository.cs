@@ -10,61 +10,150 @@ namespace PawFect_Match.Repositories
 {
     public class ApplicationRepository
     {
-        // Save a new adoption application
+        // Add a new application.
         public int AddApplication(AdoptionApplication application)
         {
             if (application == null)
                 throw new ArgumentNullException(nameof(application));
 
-            using (SqlConnection connection =
-                DatabaseConnection.GetConnection())
+            if (application.AnimalID <= 0 || application.AdopterID <= 0)
+                throw new ArgumentException("Invalid application information.");
+
+            if (application.Status != ApplicationStatus.Submitted)
+                throw new ArgumentException("New applications must be Submitted.");
+
+            if (application.AdopterMessage != null &&
+                application.AdopterMessage.Length > 1000)
+                throw new ArgumentException("Adopter message is too long.");
+
+            using (SqlConnection connection = DatabaseConnection.GetConnection())
             {
-                string query = @"
-                    INSERT INTO tbl_Applications
-                    (AnimalID, AdopterID, SubmittedAt, Status, AdopterMessage)
-                    VALUES
-                    (@AnimalID, @AdopterID, @SubmittedAt, @Status, @AdopterMessage);
+                connection.Open();
 
-                    SELECT CAST(SCOPE_IDENTITY() AS INT);";
-
-                using (SqlCommand command =
-                    new SqlCommand(query, connection))
+                using (SqlTransaction transaction =
+                    connection.BeginTransaction(IsolationLevel.Serializable))
                 {
-                    command.Parameters.Add(
-                        "@AnimalID", SqlDbType.Int).Value =
-                        application.AnimalID;
+                    try
+                    {
+                        string checkQuery = @"
+                            SELECT Status
+                            FROM tbl_Animals WITH (UPDLOCK, HOLDLOCK)
+                            WHERE AnimalID = @AnimalID
+                            AND IsArchived = 0";
 
-                    command.Parameters.Add(
-                        "@AdopterID", SqlDbType.Int).Value =
-                        application.AdopterID;
+                        string animalStatus;
 
-                    command.Parameters.Add(
-                        "@SubmittedAt", SqlDbType.DateTime2).Value =
-                        application.SubmittedAt;
+                        using (SqlCommand command =
+                            new SqlCommand(checkQuery, connection, transaction))
+                        {
+                            command.Parameters.Add(
+                                "@AnimalID", SqlDbType.Int).Value =
+                                application.AnimalID;
 
-                    command.Parameters.Add(
-                        "@Status", SqlDbType.VarChar, 30).Value =
-                        application.Status.ToString();
+                            object result = command.ExecuteScalar();
 
-                    command.Parameters.Add(
-                        "@AdopterMessage", SqlDbType.NVarChar, -1).Value =
-                        application.AdopterMessage ?? "";
+                            animalStatus = result == null ||
+                                result == DBNull.Value
+                                ? null
+                                : result.ToString();
+                        }
 
-                    connection.Open();
+                        if (!string.Equals(
+                            animalStatus, "Available",
+                            StringComparison.OrdinalIgnoreCase))
+                        {
+                            throw new InvalidOperationException(
+                                "This animal is not available.");
+                        }
 
-                    int applicationID =
-                        Convert.ToInt32(command.ExecuteScalar());
+                        string duplicateQuery = @"
+                            SELECT COUNT(1)
+                            FROM tbl_Applications
+                            WHERE AnimalID = @AnimalID
+                            AND AdopterID = @AdopterID
+                            AND Status IN
+                                ('Submitted', 'UnderReview', 'Approved')";
 
-                    application.ApplicationID = applicationID;
+                        using (SqlCommand command =
+                            new SqlCommand(duplicateQuery, connection, transaction))
+                        {
+                            command.Parameters.Add(
+                                "@AnimalID", SqlDbType.Int).Value =
+                                application.AnimalID;
 
-                    return applicationID;
+                            command.Parameters.Add(
+                                "@AdopterID", SqlDbType.Int).Value =
+                                application.AdopterID;
+
+                            if (Convert.ToInt32(command.ExecuteScalar()) > 0)
+                            {
+                                throw new InvalidOperationException(
+                                    "An active application already exists.");
+                            }
+                        }
+
+                        string insertQuery = @"
+                            INSERT INTO tbl_Applications
+                            (
+                                AnimalID, AdopterID, SubmittedAt,
+                                Status, AdopterMessage
+                            )
+                            VALUES
+                            (
+                                @AnimalID, @AdopterID, @SubmittedAt,
+                                @Status, @AdopterMessage
+                            );
+
+                            SELECT CAST(SCOPE_IDENTITY() AS INT);";
+
+                        int applicationID;
+
+                        using (SqlCommand command =
+                            new SqlCommand(insertQuery, connection, transaction))
+                        {
+                            command.Parameters.Add(
+                                "@AnimalID", SqlDbType.Int).Value =
+                                application.AnimalID;
+
+                            command.Parameters.Add(
+                                "@AdopterID", SqlDbType.Int).Value =
+                                application.AdopterID;
+
+                            command.Parameters.Add(
+                                "@SubmittedAt", SqlDbType.DateTime2).Value =
+                                application.SubmittedAt;
+
+                            command.Parameters.Add(
+                                "@Status", SqlDbType.NVarChar, 20).Value =
+                                "Submitted";
+
+                            command.Parameters.Add(
+                                "@AdopterMessage", SqlDbType.NVarChar, 1000).Value =
+                                string.IsNullOrWhiteSpace(application.AdopterMessage)
+                                ? (object)DBNull.Value
+                                : application.AdopterMessage.Trim();
+
+                            applicationID = Convert.ToInt32(
+                                command.ExecuteScalar());
+                        }
+
+                        transaction.Commit();
+                        application.ApplicationID = applicationID;
+
+                        return applicationID;
+                    }
+                    catch
+                    {
+                        try { transaction.Rollback(); }
+                        catch { }
+                        throw;
+                    }
                 }
             }
         }
 
-        // Retrieve all applications submitted by an adopter
-        public List<AdoptionApplication> GetApplicationsByAdopter(
-            int adopterID)
+        // Get applications belonging to one adopter.
+        public List<AdoptionApplication> GetApplicationsByAdopter(int adopterID)
         {
             if (adopterID <= 0)
                 throw new ArgumentException("Invalid adopter ID.");
@@ -72,8 +161,7 @@ namespace PawFect_Match.Repositories
             List<AdoptionApplication> applications =
                 new List<AdoptionApplication>();
 
-            using (SqlConnection connection =
-                DatabaseConnection.GetConnection())
+            using (SqlConnection connection = DatabaseConnection.GetConnection())
             {
                 string query = @"
                     SELECT ApplicationID, AnimalID, AdopterID,
@@ -83,22 +171,17 @@ namespace PawFect_Match.Repositories
                     WHERE AdopterID = @AdopterID
                     ORDER BY SubmittedAt DESC";
 
-                using (SqlCommand command =
-                    new SqlCommand(query, connection))
+                using (SqlCommand command = new SqlCommand(query, connection))
                 {
                     command.Parameters.Add(
                         "@AdopterID", SqlDbType.Int).Value = adopterID;
 
                     connection.Open();
 
-                    using (SqlDataReader reader =
-                        command.ExecuteReader())
+                    using (SqlDataReader reader = command.ExecuteReader())
                     {
                         while (reader.Read())
-                        {
-                            applications.Add(
-                                ReadApplication(reader));
-                        }
+                            applications.Add(ReadApplication(reader));
                     }
                 }
             }
@@ -106,14 +189,13 @@ namespace PawFect_Match.Repositories
             return applications;
         }
 
-        // Retrieve all applications for administrator review
+        // Get all applications for administrator review.
         public List<AdoptionApplication> GetAllApplications()
         {
             List<AdoptionApplication> applications =
                 new List<AdoptionApplication>();
 
-            using (SqlConnection connection =
-                DatabaseConnection.GetConnection())
+            using (SqlConnection connection = DatabaseConnection.GetConnection())
             {
                 string query = @"
                     SELECT ApplicationID, AnimalID, AdopterID,
@@ -122,19 +204,14 @@ namespace PawFect_Match.Repositories
                     FROM tbl_Applications
                     ORDER BY SubmittedAt DESC";
 
-                using (SqlCommand command =
-                    new SqlCommand(query, connection))
+                using (SqlCommand command = new SqlCommand(query, connection))
                 {
                     connection.Open();
 
-                    using (SqlDataReader reader =
-                        command.ExecuteReader())
+                    using (SqlDataReader reader = command.ExecuteReader())
                     {
                         while (reader.Read())
-                        {
-                            applications.Add(
-                                ReadApplication(reader));
-                        }
+                            applications.Add(ReadApplication(reader));
                     }
                 }
             }
@@ -142,120 +219,31 @@ namespace PawFect_Match.Repositories
             return applications;
         }
 
-        // Convert a database row into an AdoptionApplication object
-        private AdoptionApplication ReadApplication(
-            SqlDataReader reader)
-        {
-            AdoptionApplication application =
-                new AdoptionApplication();
-
-            application.ApplicationID =
-                Convert.ToInt32(reader["ApplicationID"]);
-
-            application.AnimalID =
-                Convert.ToInt32(reader["AnimalID"]);
-
-            application.AdopterID =
-                Convert.ToInt32(reader["AdopterID"]);
-
-            application.SubmittedAt =
-                Convert.ToDateTime(reader["SubmittedAt"]);
-
-            ApplicationStatus status;
-
-            if (Enum.TryParse(
-                reader["Status"].ToString(),
-                out status))
-            {
-                application.Status = status;
-            }
-
-            application.AdopterMessage =
-                reader["AdopterMessage"] == DBNull.Value
-                ? ""
-                : reader["AdopterMessage"].ToString();
-
-            application.ReviewedBy =
-                reader["ReviewedBy"] == DBNull.Value
-                ? (int?)null
-                : Convert.ToInt32(reader["ReviewedBy"]);
-
-            application.ReviewedAt =
-                reader["ReviewedAt"] == DBNull.Value
-                ? (DateTime?)null
-                : Convert.ToDateTime(reader["ReviewedAt"]);
-
-            application.ReviewNotes =
-                reader["ReviewNotes"] == DBNull.Value
-                ? ""
-                : reader["ReviewNotes"].ToString();
-
-            return application;
-        }
-
-        // Check whether an application is approved within a transaction
-        public bool IsApplicationApproved(
-            int applicationID,
-            SqlConnection connection,
-            SqlTransaction transaction)
+        // Withdraw an application with database-level ownership protection.
+        public bool WithdrawApplication(int applicationID, int adopterID)
         {
             if (applicationID <= 0)
                 throw new ArgumentException("Invalid application ID.");
 
-            if (connection == null)
-                throw new ArgumentNullException(nameof(connection));
+            if (adopterID <= 0)
+                throw new ArgumentException("Invalid adopter ID.");
 
-            if (transaction == null)
-                throw new ArgumentNullException(nameof(transaction));
-
-            string query = @"
-                SELECT COUNT(1)
-                FROM tbl_Applications WITH (UPDLOCK, HOLDLOCK)
-                WHERE ApplicationID = @ApplicationID
-                AND Status = 'Approved'";
-
-            using (SqlCommand command =
-                new SqlCommand(query, connection, transaction))
-            {
-                command.Parameters.Add(
-                    "@ApplicationID", SqlDbType.Int).Value =
-                    applicationID;
-
-                int count = Convert.ToInt32(command.ExecuteScalar());
-
-                return count > 0;
-            }
-        }
-
-        // Update an application's status
-        public bool UpdateApplicationStatus(
-            int applicationID,
-            ApplicationStatus status)
-        {
-            if (applicationID <= 0)
-                throw new ArgumentException("Invalid application ID.");
-
-            if (!Enum.IsDefined(typeof(ApplicationStatus), status))
-                throw new ArgumentException("Invalid application status.");
-
-            using (SqlConnection connection =
-                DatabaseConnection.GetConnection())
+            using (SqlConnection connection = DatabaseConnection.GetConnection())
             {
                 string query = @"
                     UPDATE tbl_Applications
-                    SET Status = @Status
-                    WHERE ApplicationID = @ApplicationID";
+                    SET Status = 'Withdrawn'
+                    WHERE ApplicationID = @ApplicationID
+                    AND AdopterID = @AdopterID
+                    AND Status IN ('Submitted', 'UnderReview')";
 
-                using (SqlCommand command =
-                    new SqlCommand(query, connection))
+                using (SqlCommand command = new SqlCommand(query, connection))
                 {
                     command.Parameters.Add(
-                        "@Status", SqlDbType.VarChar, 30).Value =
-                        status.ToString();
+                        "@ApplicationID", SqlDbType.Int).Value = applicationID;
 
                     command.Parameters.Add(
-                        "@ApplicationID", SqlDbType.Int).Value =
-                        applicationID;
+                        "@AdopterID", SqlDbType.Int).Value = adopterID;
 
                     connection.Open();
 
@@ -264,65 +252,159 @@ namespace PawFect_Match.Repositories
             }
         }
 
-        // Save an administrator's application review
+        // Approve or reject an application.
         public bool ReviewApplication(
             int applicationID,
             int adminUserID,
-            ApplicationStatus status,
+            ApplicationStatus newStatus,
             string reviewNotes)
+        {
+            if (applicationID <= 0 || adminUserID <= 0)
+                throw new ArgumentException("Invalid review information.");
+
+            if (newStatus != ApplicationStatus.Approved &&
+                newStatus != ApplicationStatus.Rejected)
+                throw new ArgumentException("Invalid review status.");
+
+            if (string.IsNullOrWhiteSpace(reviewNotes) ||
+                reviewNotes.Length > 1000)
+                throw new ArgumentException("Invalid review notes.");
+
+            using (SqlConnection connection = DatabaseConnection.GetConnection())
+            {
+                connection.Open();
+
+                using (SqlTransaction transaction =
+                    connection.BeginTransaction(IsolationLevel.Serializable))
+                {
+                    try
+                    {
+                        string query = @"
+                            UPDATE tbl_Applications
+                            SET Status = @Status,
+                                ReviewedBy = @AdminUserID,
+                                ReviewedAt = @ReviewedAt,
+                                ReviewNotes = @ReviewNotes
+                            WHERE ApplicationID = @ApplicationID
+                            AND Status IN ('Submitted', 'UnderReview')
+                            AND EXISTS
+                            (
+                                SELECT 1
+                                FROM tbl_Users
+                                WHERE UserID = @AdminUserID
+                                AND Role = 'Admin'
+                                AND IsActive = 1
+                            )";
+
+                        using (SqlCommand command =
+                            new SqlCommand(query, connection, transaction))
+                        {
+                            command.Parameters.Add(
+                                "@Status", SqlDbType.NVarChar, 20).Value =
+                                newStatus == ApplicationStatus.Approved
+                                ? "Approved"
+                                : "Rejected";
+
+                            command.Parameters.Add(
+                                "@AdminUserID", SqlDbType.Int).Value = adminUserID;
+
+                            command.Parameters.Add(
+                                "@ReviewedAt", SqlDbType.DateTime2).Value =
+                                DateTime.Now;
+
+                            command.Parameters.Add(
+                                "@ReviewNotes", SqlDbType.NVarChar, 1000).Value =
+                                reviewNotes.Trim();
+
+                            command.Parameters.Add(
+                                "@ApplicationID", SqlDbType.Int).Value =
+                                applicationID;
+
+                            bool updated = command.ExecuteNonQuery() > 0;
+
+                            transaction.Commit();
+                            return updated;
+                        }
+                    }
+                    catch
+                    {
+                        try { transaction.Rollback(); }
+                        catch { }
+                        throw;
+                    }
+                }
+            }
+        }
+
+        // Delete an application only if its compatibility score was not saved.
+        public bool DeleteApplicationIfUnscored(int applicationID)
         {
             if (applicationID <= 0)
                 throw new ArgumentException("Invalid application ID.");
 
-            if (adminUserID <= 0)
-                throw new ArgumentException("Invalid administrator ID.");
-
-            if (status != ApplicationStatus.Approved &&
-                status != ApplicationStatus.Rejected)
-            {
-                throw new ArgumentException("Invalid review status.");
-            }
-
-            using (SqlConnection connection =
-                DatabaseConnection.GetConnection())
+            using (SqlConnection connection = DatabaseConnection.GetConnection())
             {
                 string query = @"
-                    UPDATE tbl_Applications
-                    SET Status = @Status,
-                        ReviewedBy = @ReviewedBy,
-                        ReviewedAt = @ReviewedAt,
-                        ReviewNotes = @ReviewNotes
+                    DELETE FROM tbl_Applications
                     WHERE ApplicationID = @ApplicationID
-                    AND Status IN ('Submitted', 'UnderReview')";
+                    AND Status = 'Submitted'
+                    AND NOT EXISTS
+                    (
+                        SELECT 1
+                        FROM tbl_ApplicationScores
+                        WHERE ApplicationID = @ApplicationID
+                    )";
 
-                using (SqlCommand command =
-                    new SqlCommand(query, connection))
+                using (SqlCommand command = new SqlCommand(query, connection))
                 {
                     command.Parameters.Add(
-                        "@Status", SqlDbType.VarChar, 30).Value =
-                        status.ToString();
-
-                    command.Parameters.Add(
-                        "@ReviewedBy", SqlDbType.Int).Value =
-                        adminUserID;
-
-                    command.Parameters.Add(
-                        "@ReviewedAt", SqlDbType.DateTime2).Value =
-                        DateTime.Now;
-
-                    command.Parameters.Add(
-                        "@ReviewNotes", SqlDbType.NVarChar, -1).Value =
-                        reviewNotes ?? "";
-
-                    command.Parameters.Add(
-                        "@ApplicationID", SqlDbType.Int).Value =
-                        applicationID;
+                        "@ApplicationID", SqlDbType.Int).Value = applicationID;
 
                     connection.Open();
 
                     return command.ExecuteNonQuery() > 0;
                 }
             }
+        }
+
+        // Convert a database row into an application object.
+        private AdoptionApplication ReadApplication(SqlDataReader reader)
+        {
+            ApplicationStatus status;
+
+            if (!Enum.TryParse(
+                reader["Status"].ToString(),
+                true,
+                out status))
+            {
+                throw new InvalidOperationException(
+                    "The database contains an invalid application status.");
+            }
+
+            return new AdoptionApplication
+            {
+                ApplicationID = Convert.ToInt32(reader["ApplicationID"]),
+                AnimalID = Convert.ToInt32(reader["AnimalID"]),
+                AdopterID = Convert.ToInt32(reader["AdopterID"]),
+                SubmittedAt = Convert.ToDateTime(reader["SubmittedAt"]),
+                Status = status,
+
+                AdopterMessage = reader["AdopterMessage"] == DBNull.Value
+                    ? ""
+                    : reader["AdopterMessage"].ToString(),
+
+                ReviewedBy = reader["ReviewedBy"] == DBNull.Value
+                    ? (int?)null
+                    : Convert.ToInt32(reader["ReviewedBy"]),
+
+                ReviewedAt = reader["ReviewedAt"] == DBNull.Value
+                    ? (DateTime?)null
+                    : Convert.ToDateTime(reader["ReviewedAt"]),
+
+                ReviewNotes = reader["ReviewNotes"] == DBNull.Value
+                    ? ""
+                    : reader["ReviewNotes"].ToString()
+            };
         }
     }
 }

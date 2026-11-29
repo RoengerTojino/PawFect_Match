@@ -1,4 +1,5 @@
-﻿namespace PawFect_Match.Models
+﻿
+namespace PawFect_Match.Models
 {
     public class CompatibilityScoreDetail
     {

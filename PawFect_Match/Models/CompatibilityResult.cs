@@ -17,7 +17,6 @@ namespace PawFect_Match.Models
 
         public DateTime CalculatedAt { get; set; }
 
-        // Stores the individual scoring criteria
         public List<CompatibilityScoreDetail> Details { get; set; }
 
         public CompatibilityResult()
@@ -25,7 +24,6 @@ namespace PawFect_Match.Models
             SafetyNotes = "";
             ScoreVersion = "1.0";
             CalculatedAt = DateTime.Now;
-
             Details = new List<CompatibilityScoreDetail>();
         }
     }

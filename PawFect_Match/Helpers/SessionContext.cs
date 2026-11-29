@@ -1,4 +1,5 @@
 ﻿
+using System;
 using PawFect_Match.Models;
 
 namespace PawFect_Match.Helpers
@@ -34,6 +35,10 @@ namespace PawFect_Match.Helpers
         {
             if (user == null)
                 throw new ArgumentNullException(nameof(user));
+
+            if (!user.IsActive)
+                throw new InvalidOperationException(
+                    "Inactive accounts cannot start a session.");
 
             CurrentUser = user;
         }

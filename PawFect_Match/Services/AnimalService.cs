@@ -3,7 +3,6 @@ using System;
 using System.Collections.Generic;
 using PawFect_Match.Models;
 using PawFect_Match.Repositories;
-using PawFect_Match.Helpers;
 
 namespace PawFect_Match.Services
 {
@@ -18,7 +17,7 @@ namespace PawFect_Match.Services
             _authorizationService = new AuthorizationService();
         }
 
-        // Retrieve all available animals
+        // Retrieve all available animals.
         public List<Animal> GetAvailableAnimals()
         {
             _authorizationService.RequireLogin();
@@ -26,7 +25,7 @@ namespace PawFect_Match.Services
             return _animalRepository.GetAvailableAnimals();
         }
 
-        // Retrieve one animal
+        // Retrieve one animal using its ID.
         public Animal GetAnimalByID(int animalID)
         {
             _authorizationService.RequireLogin();
@@ -37,101 +36,14 @@ namespace PawFect_Match.Services
             return _animalRepository.GetAnimalByID(animalID);
         }
 
-        // Validate an animal before registration or updating
-        public void ValidateAnimal(Animal animal)
-        {
-            if (animal == null)
-                throw new ArgumentNullException(nameof(animal));
-
-            if (string.IsNullOrWhiteSpace(animal.Name))
-                throw new ArgumentException("Animal name is required.");
-
-            if (string.IsNullOrWhiteSpace(animal.Breed))
-                throw new ArgumentException("Animal breed is required.");
-
-            if (animal.Age < 0)
-                throw new ArgumentException(
-                    "Animal age cannot be negative.");
-
-            if (string.IsNullOrWhiteSpace(animal.Gender))
-                throw new ArgumentException("Animal gender is required.");
-
-            if (string.IsNullOrWhiteSpace(animal.Size))
-                throw new ArgumentException("Animal size is required.");
-
-            if (string.IsNullOrWhiteSpace(animal.ActivityLevel))
-                throw new ArgumentException("Activity level is required.");
-
-            if (string.IsNullOrWhiteSpace(animal.Description))
-                throw new ArgumentException(
-                    "Animal description is required.");
-
-            // Validate Dog-specific information
-            if (animal is Dog dog)
-            {
-                if (!string.Equals(
-                    animal.Species, "Dog",
-                    StringComparison.OrdinalIgnoreCase))
-                {
-                    throw new ArgumentException(
-                        "A Dog object must have the species 'Dog'.");
-                }
-
-                if (string.IsNullOrWhiteSpace(dog.TrainingStatus))
-                {
-                    throw new ArgumentException(
-                        "Dog training status is required.");
-                }
-
-                dog.TrainingStatus = dog.TrainingStatus.Trim();
-                animal.Species = "Dog";
-            }
-
-            // Validate Cat-specific information
-            else if (animal is Cat cat)
-            {
-                if (!string.Equals(
-                    animal.Species, "Cat",
-                    StringComparison.OrdinalIgnoreCase))
-                {
-                    throw new ArgumentException(
-                        "A Cat object must have the species 'Cat'.");
-                }
-
-                if (string.IsNullOrWhiteSpace(cat.Temperament))
-                {
-                    throw new ArgumentException(
-                        "Cat temperament is required.");
-                }
-
-                cat.Temperament = cat.Temperament.Trim();
-                animal.Species = "Cat";
-            }
-            else
-            {
-                throw new ArgumentException(
-                    "Only Dog and Cat animals are supported.");
-            }
-
-            // Trim common text fields
-            animal.Name = animal.Name.Trim();
-            animal.Breed = animal.Breed.Trim();
-            animal.Gender = animal.Gender.Trim();
-            animal.Size = animal.Size.Trim();
-            animal.ActivityLevel = animal.ActivityLevel.Trim();
-            animal.Description = animal.Description.Trim();
-
-            if (!string.IsNullOrWhiteSpace(animal.PhotoPath))
-                animal.PhotoPath = animal.PhotoPath.Trim();
-        }
-
-        // Register a new animal
+        // Register a new animal.
         public int RegisterAnimal(Animal animal)
         {
             _authorizationService.RequireAdmin();
 
             ValidateAnimal(animal);
 
+            animal.Species = animal is Dog ? "Dog" : "Cat";
             animal.Status = "Available";
             animal.IsArchived = false;
             animal.CreatedAt = DateTime.Now;
@@ -139,29 +51,8 @@ namespace PawFect_Match.Services
             return _animalRepository.AddAnimal(animal);
         }
 
-        // Archive an animal
-        public bool ArchiveAnimal(int animalID)
-        {
-            _authorizationService.RequireAdmin();
-
-            if (animalID <= 0)
-                throw new ArgumentException("Invalid animal ID.");
-
-            bool archived =
-                _animalRepository.ArchiveAnimal(animalID);
-
-            if (!archived)
-            {
-                throw new InvalidOperationException(
-                    "Animal could not be archived. It may not exist, " +
-                    "may already be archived, or may no longer be available.");
-            }
-
-            return true;
-        }
-
-        // Update animal information
-        public bool UpdateAnimal(Animal animal)
+        // Update existing animal information.
+        public void UpdateAnimal(Animal animal)
         {
             _authorizationService.RequireAdmin();
 
@@ -170,17 +61,144 @@ namespace PawFect_Match.Services
             if (animal.AnimalID <= 0)
                 throw new ArgumentException("Invalid animal ID.");
 
-            bool updated =
-                _animalRepository.UpdateAnimal(animal);
+            animal.Species = animal is Dog ? "Dog" : "Cat";
+
+            bool updated = _animalRepository.UpdateAnimal(animal);
 
             if (!updated)
             {
                 throw new InvalidOperationException(
                     "Animal could not be updated. It may not exist, " +
-                    "may be archived, or may no longer be available.");
+                    "may already be adopted, or may be archived.");
+            }
+        }
+
+        // Archive an available animal.
+        public void ArchiveAnimal(int animalID)
+        {
+            _authorizationService.RequireAdmin();
+
+            if (animalID <= 0)
+                throw new ArgumentException("Invalid animal ID.");
+
+            bool archived = _animalRepository.ArchiveAnimal(animalID);
+
+            if (!archived)
+            {
+                throw new InvalidOperationException(
+                    "Animal could not be archived. It may not exist " +
+                    "or may no longer be available.");
+            }
+        }
+
+        // Validate animal information before saving.
+        private void ValidateAnimal(Animal animal)
+        {
+            if (animal == null)
+                throw new ArgumentNullException(nameof(animal));
+
+            if (!(animal is Dog) && !(animal is Cat))
+            {
+                throw new ArgumentException(
+                    "Only Dog and Cat animals are supported.");
             }
 
-            return true;
+            if (string.IsNullOrWhiteSpace(animal.Name))
+                throw new ArgumentException("Animal name is required.");
+
+            if (animal.Name.Trim().Length > 80)
+                throw new ArgumentException(
+                    "Animal name cannot exceed 80 characters.");
+
+            if (animal.Age < 0)
+                throw new ArgumentException(
+                    "Animal age cannot be negative.");
+
+            if (string.IsNullOrWhiteSpace(animal.Gender))
+                throw new ArgumentException("Animal gender is required.");
+
+            if (animal.Gender.Trim().Length > 20)
+                throw new ArgumentException(
+                    "Gender cannot exceed 20 characters.");
+
+            if (string.IsNullOrWhiteSpace(animal.Size))
+                throw new ArgumentException("Animal size is required.");
+
+            if (animal.Size.Trim().Length > 20)
+                throw new ArgumentException(
+                    "Animal size cannot exceed 20 characters.");
+
+            if (string.IsNullOrWhiteSpace(animal.ActivityLevel))
+                throw new ArgumentException(
+                    "Animal activity level is required.");
+
+            if (animal.ActivityLevel.Trim().Length > 20)
+                throw new ArgumentException(
+                    "Activity level cannot exceed 20 characters.");
+
+            if (animal.Breed != null && animal.Breed.Trim().Length > 80)
+                throw new ArgumentException(
+                    "Breed cannot exceed 80 characters.");
+
+            if (animal.Description != null &&
+                animal.Description.Trim().Length > 1000)
+            {
+                throw new ArgumentException(
+                    "Description cannot exceed 1000 characters.");
+            }
+
+            if (animal.PhotoPath != null &&
+                animal.PhotoPath.Trim().Length > 500)
+            {
+                throw new ArgumentException(
+                    "Photo path cannot exceed 500 characters.");
+            }
+
+            // Dog-specific validation.
+            if (animal is Dog dog)
+            {
+                if (dog.TrainingStatus != null &&
+                    dog.TrainingStatus.Trim().Length > 50)
+                {
+                    throw new ArgumentException(
+                        "Training status cannot exceed 50 characters.");
+                }
+
+                dog.TrainingStatus = NormalizeOptional(
+                    dog.TrainingStatus);
+            }
+
+            // Cat-specific validation.
+            if (animal is Cat cat)
+            {
+                if (cat.Temperament != null &&
+                    cat.Temperament.Trim().Length > 80)
+                {
+                    throw new ArgumentException(
+                        "Temperament cannot exceed 80 characters.");
+                }
+
+                cat.Temperament = NormalizeOptional(
+                    cat.Temperament);
+            }
+
+            // Normalize common fields.
+            animal.Name = animal.Name.Trim();
+            animal.Gender = animal.Gender.Trim();
+            animal.Size = animal.Size.Trim();
+            animal.ActivityLevel = animal.ActivityLevel.Trim();
+
+            animal.Breed = NormalizeOptional(animal.Breed);
+            animal.Description = NormalizeOptional(animal.Description);
+            animal.PhotoPath = NormalizeOptional(animal.PhotoPath);
+        }
+
+        // Convert blank optional strings into null.
+        private string NormalizeOptional(string value)
+        {
+            return string.IsNullOrWhiteSpace(value)
+                ? null
+                : value.Trim();
         }
     }
 }

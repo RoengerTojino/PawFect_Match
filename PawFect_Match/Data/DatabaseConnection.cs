@@ -1,4 +1,5 @@
-﻿using System.Data.SqlClient;
+﻿
+using System.Data.SqlClient;
 
 namespace PawFect_Match.Data
 {
@@ -6,7 +7,7 @@ namespace PawFect_Match.Data
     {
         private static readonly string connectionString =
             @"Data Source=.\SQLEXPRESS;
-              Initial Catalog=PawfectMatchDB;
+              Initial Catalog=DB_PawfectMatch;
               Integrated Security=True;
               TrustServerCertificate=True;";
 

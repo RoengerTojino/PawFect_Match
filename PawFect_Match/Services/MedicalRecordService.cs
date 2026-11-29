@@ -18,12 +18,10 @@ namespace PawFect_Match.Services
             _authorizationService = new AuthorizationService();
         }
 
-        // Add a medical record for an animal
-        public int AddMedicalRecord(
-            MedicalRecord record,
-            int currentUserID)
+        // Add a medical record for an animal.
+        public int AddMedicalRecord(MedicalRecord record)
         {
-            // Only administrators can add medical records
+            // Only administrators can add medical records.
             _authorizationService.RequireAdmin();
 
             if (record == null)
@@ -35,24 +33,40 @@ namespace PawFect_Match.Services
             if (string.IsNullOrWhiteSpace(record.RecordType))
                 throw new ArgumentException("Record type is required.");
 
+            if (record.RecordType.Trim().Length > 40)
+                throw new ArgumentException(
+                    "Record type cannot exceed 40 characters.");
+
             if (string.IsNullOrWhiteSpace(record.Description))
-                throw new ArgumentException("Medical record description is required.");
+                throw new ArgumentException(
+                    "Medical record description is required.");
 
-            if (record.RecordDate > DateTime.Now)
-                throw new ArgumentException("Record date cannot be in the future.");
+            if (record.Description.Trim().Length > 1000)
+                throw new ArgumentException(
+                    "Medical record description cannot exceed 1000 characters.");
 
-            if (currentUserID <= 0)
-                throw new ArgumentException("Invalid user ID.");
+            if (record.RecordDate.Date > DateTime.Today)
+                throw new ArgumentException(
+                    "Record date cannot be in the future.");
+
+            if (record.NextDueDate.HasValue &&
+                record.NextDueDate.Value.Date < record.RecordDate.Date)
+            {
+                throw new ArgumentException(
+                    "Next due date cannot be earlier than the record date.");
+            }
+
+            // Use the authenticated administrator's ID.
+            record.CreatedBy = SessionContext.CurrentUser.UserID;
 
             record.RecordType = record.RecordType.Trim();
             record.Description = record.Description.Trim();
-            record.CreatedBy = currentUserID;
             record.IsArchived = false;
 
             return _medicalRecordRepository.AddMedicalRecord(record);
         }
 
-        // Retrieve an animal's medical records
+        // Retrieve an animal's medical records.
         public List<MedicalRecord> GetMedicalRecords(int animalID)
         {
             _authorizationService.RequireLogin();
