@@ -1,4 +1,5 @@
-﻿using System;
+﻿
+using System;
 
 namespace PawFect_Match.Models
 {
@@ -22,12 +23,12 @@ namespace PawFect_Match.Models
         {
             Name = "";
             Species = "";
-            Breed = "";
+            Breed = null;
             Gender = "";
             Size = "";
             ActivityLevel = "";
-            Description = "";
-            PhotoPath = "";
+            Description = null;
+            PhotoPath = null;
             Status = "Available";
             CreatedAt = DateTime.Now;
             IsArchived = false;

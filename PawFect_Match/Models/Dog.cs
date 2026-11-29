@@ -1,4 +1,5 @@
-﻿namespace PawFect_Match.Models
+﻿
+namespace PawFect_Match.Models
 {
     public class Dog : Animal
     {
@@ -7,7 +8,7 @@
         public Dog()
         {
             Species = "Dog";
-            TrainingStatus = "";
+            TrainingStatus = null;
         }
     }
 }

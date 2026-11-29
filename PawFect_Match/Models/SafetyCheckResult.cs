@@ -1,4 +1,5 @@
-﻿using System.Collections.Generic;
+﻿
+using System.Collections.Generic;
 
 namespace PawFect_Match.Models
 {
@@ -10,7 +11,10 @@ namespace PawFect_Match.Models
 
         public SafetyCheckResult()
         {
-            Passed = false;
+            // A safety check starts as passed.
+            // Any detected safety issue can change this.
+            Passed = true;
+
             NeedsReview = false;
             Issues = new List<string>();
         }

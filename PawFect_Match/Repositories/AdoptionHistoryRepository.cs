@@ -9,43 +9,64 @@ namespace PawFect_Match.Repositories
 {
     public class AdoptionHistoryRepository
     {
-        public int AddAdoptionHistory(AdoptionHistory history)
+        // Save adoption history using an existing transaction
+        public int AddAdoptionHistory(
+            AdoptionHistory history,
+            SqlConnection connection,
+            SqlTransaction transaction)
         {
-            using (SqlConnection connection = DatabaseConnection.GetConnection())
+            if (history == null)
             {
-                connection.Open();
+                throw new ArgumentNullException(nameof(history));
+            }
 
-                string query = @"
-                    INSERT INTO tbl_AdoptionHistory
-                    (ApplicationID, AdoptionDate, Notes)
-                    VALUES
-                    (@ApplicationID, @AdoptionDate, @Notes);
+            if (connection == null)
+            {
+                throw new ArgumentNullException(nameof(connection));
+            }
 
-                    SELECT SCOPE_IDENTITY();";
+            if (transaction == null)
+            {
+                throw new ArgumentNullException(nameof(transaction));
+            }
 
-                using (SqlCommand command = new SqlCommand(query, connection))
-                {
-                    command.Parameters.Add("@ApplicationID", SqlDbType.Int)
-                        .Value = history.ApplicationID;
+            string query = @"
+                INSERT INTO tbl_AdoptionHistory
+                (ApplicationID, AdoptionDate, Notes)
+                VALUES
+                (@ApplicationID, @AdoptionDate, @Notes);
 
-                    command.Parameters.Add("@AdoptionDate", SqlDbType.DateTime2)
-                        .Value = history.AdoptionDate;
+                SELECT CAST(SCOPE_IDENTITY() AS INT);";
 
-                    command.Parameters.Add("@Notes", SqlDbType.VarChar, 500)
-                        .Value = history.Notes ?? "";
+            using (SqlCommand command =
+                new SqlCommand(query, connection, transaction))
+            {
+                command.Parameters.Add(
+                    "@ApplicationID", SqlDbType.Int).Value =
+                    history.ApplicationID;
 
-                    int adoptionID = Convert.ToInt32(command.ExecuteScalar());
+                command.Parameters.Add(
+                    "@AdoptionDate", SqlDbType.DateTime2).Value =
+                    history.AdoptionDate;
 
-                    history.AdoptionID = adoptionID;
+                command.Parameters.Add(
+                    "@Notes", SqlDbType.VarChar, 500).Value =
+                    history.Notes ?? "";
 
-                    return adoptionID;
-                }
+                int adoptionID =
+                    Convert.ToInt32(command.ExecuteScalar());
+
+                history.AdoptionID = adoptionID;
+
+                return adoptionID;
             }
         }
 
+        // Retrieve adoption history using an application ID
         public AdoptionHistory GetHistoryByApplicationID(int applicationID)
         {
-            using (SqlConnection connection = DatabaseConnection.GetConnection())
+            using (SqlConnection connection =
+                DatabaseConnection.GetConnection())
             {
                 connection.Open();
 
@@ -54,10 +75,12 @@ namespace PawFect_Match.Repositories
                     FROM tbl_AdoptionHistory
                     WHERE ApplicationID = @ApplicationID";
 
-                using (SqlCommand command = new SqlCommand(query, connection))
+                using (SqlCommand command =
+                    new SqlCommand(query, connection))
                 {
-                    command.Parameters.Add("@ApplicationID", SqlDbType.Int)
-                        .Value = applicationID;
+                    command.Parameters.Add(
+                        "@ApplicationID", SqlDbType.Int).Value =
+                        applicationID;
 
                     using (SqlDataReader reader = command.ExecuteReader())
                     {

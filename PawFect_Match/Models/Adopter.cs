@@ -1,4 +1,5 @@
-﻿namespace PawFect_Match.Models
+﻿
+namespace PawFect_Match.Models
 {
     public class Adopter : UserAccount
     {
@@ -8,7 +9,7 @@
         public string FullName { get; set; }
         public string Phone { get; set; }
         public string Address { get; set; }
-        //sample
+
         // Animal Preferences
         public string PreferredAnimal { get; set; }
         public string PreferredSize { get; set; }
@@ -37,17 +38,18 @@
             Role = UserRole.Adopter;
 
             FullName = "";
-            Phone = "";
-            Address = "";
+            Phone = null;
+            Address = null;
 
-            PreferredAnimal = "";
-            PreferredSize = "";
+            PreferredAnimal = "No preference";
+            PreferredSize = "No preference";
+
             HomeType = "";
-
             ActivityLevel = "";
 
-            OtherPetDetails = "";
-            ChildrenAgeGroup = "";
+            OtherPetDetails = null;
+            ChildrenAgeGroup = null;
+
             ExperienceLevel = "";
         }
     }
