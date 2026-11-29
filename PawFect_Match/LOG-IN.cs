@@ -8,9 +8,9 @@ using System.Windows.Forms;
 
 namespace PawFect_Match
 {
-    public partial class Form2 : Form
+    public partial class LOG_IN : Form
     {
-        public Form2()
+        public LOG_IN()
         {
             InitializeComponent();
         }
