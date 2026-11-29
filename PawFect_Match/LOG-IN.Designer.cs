@@ -113,6 +113,7 @@
             // bntLogin
             // 
             bntLogin.BackColor = Color.Green;
+            bntLogin.ForeColor = Color.White;
             bntLogin.Location = new Point(43, 335);
             bntLogin.Name = "bntLogin";
             bntLogin.Size = new Size(320, 45);
@@ -123,6 +124,7 @@
             // lblError
             // 
             lblError.AutoSize = true;
+            lblError.ForeColor = Color.Red;
             lblError.Location = new Point(75, 393);
             lblError.Name = "lblError";
             lblError.Size = new Size(251, 20);
