@@ -1,161 +1,214 @@
 USE DB_PawfectMatch;
 GO
 
--- SAMPLE USERS
+SET NOCOUNT ON;
 
-INSERT INTO tbl_Users
-    (Username, Email, PasswordHash, Role)
-VALUES
-    ('admin_seed', 'admin_seed@example.com', 'sample_hash_admin', 'Admin'),
-    ('adopter_seed', 'adopter_seed@example.com', 'sample_hash_adopter', 'Adopter');
+-- =============================================
+-- 1. SAMPLE USERS
+-- NOTE: PasswordHash values are placeholders.
+-- These accounts cannot log in through the app.
+-- =============================================
 
-GO
+IF NOT EXISTS (
+    SELECT 1 FROM tbl_Users WHERE Username = 'admin_seed'
+)
+BEGIN
+    INSERT INTO tbl_Users
+        (Username, Email, PasswordHash, Role)
+    VALUES
+        ('admin_seed', 'admin_seed@example.com',
+         'sample_hash_admin', 'Admin');
+END;
 
-SELECT UserID, Username, Email, Role
-FROM tbl_Users;
-GO
+IF NOT EXISTS (
+    SELECT 1 FROM tbl_Users WHERE Username = 'adopter_seed'
+)
+BEGIN
+    INSERT INTO tbl_Users
+        (Username, Email, PasswordHash, Role)
+    VALUES
+        ('adopter_seed', 'adopter_seed@example.com',
+         'sample_hash_adopter', 'Adopter');
+END;
 
--- SAMPLE ADOPTER
+-- =============================================
+-- 2. SAMPLE ADOPTER
+-- =============================================
 
 INSERT INTO tbl_Adopters
-    (UserID, FullName, Phone, Address, HomeType,
-     ActivityLevel, ExperienceLevel)
-VALUES
-    (
-        (SELECT UserID
-         FROM tbl_Users
-         WHERE Username = 'adopter_seed'),
-        'Juan Dela Cruz',
-        '09123456789',
-        'Valenzuela City',
-        'House',
-        'Moderate',
-        'Beginner'
-    );
+    (UserID, FullName, Phone, Address, PreferredAnimal,
+     PreferredSize, HomeType, HasYard, HasFencedYard,
+     ActivityLevel, HasOtherPets, HasChildren, ExperienceLevel)
+SELECT
+    u.UserID,
+    'Juan Dela Cruz',
+    '09123456789',
+    'Valenzuela City',
+    'No preference',
+    'No preference',
+    'House',
+    1,
+    0,
+    'Moderate',
+    0,
+    0,
+    'Beginner'
+FROM tbl_Users AS u
+WHERE u.Username = 'adopter_seed'
+AND NOT EXISTS (
+    SELECT 1
+    FROM tbl_Adopters AS ad
+    WHERE ad.UserID = u.UserID
+);
 
-GO
+-- =============================================
+-- 3. SAMPLE ANIMALS
+-- =============================================
 
-SELECT *
-FROM tbl_Adopters;
-GO
+IF NOT EXISTS (
+    SELECT 1 FROM tbl_Animals
+    WHERE Name = 'Buddy' AND Species = 'Dog'
+)
+BEGIN
+    INSERT INTO tbl_Animals
+        (Name, Species, Breed, Age, Gender, Size,
+         ActivityLevel, Description, Status)
+    VALUES
+        ('Buddy', 'Dog', 'Golden Retriever', 3, 'Male',
+         'Large', 'High',
+         'Friendly and playful dog.', 'Available');
+END;
 
--- SAMPLE ANIMALS
+IF NOT EXISTS (
+    SELECT 1 FROM tbl_Animals
+    WHERE Name = 'Luna' AND Species = 'Cat'
+)
+BEGIN
+    INSERT INTO tbl_Animals
+        (Name, Species, Breed, Age, Gender, Size,
+         ActivityLevel, Description, Status)
+    VALUES
+        ('Luna', 'Cat', 'Persian', 2, 'Female',
+         'Small', 'Low',
+         'Calm and affectionate cat.', 'Available');
+END;
 
-INSERT INTO tbl_Animals
-    (Name, Species, Breed, Age, Gender, Size,
-     ActivityLevel, Description, Status)
-VALUES
-    ('Buddy', 'Dog', 'Golden Retriever', 3, 'Male',
-     'Large', 'High', 'Friendly and playful dog.', 'Available'),
-
-    ('Luna', 'Cat', 'Persian', 2, 'Female',
-     'Small', 'Low', 'Calm and affectionate cat.', 'Available');
-
-GO
-
-
--- DOG DETAILS
+-- =============================================
+-- 4. DOG DETAILS
+-- =============================================
 
 INSERT INTO tbl_Dogs (AnimalID, TrainingStatus)
 SELECT AnimalID, 'Basic Training'
-FROM tbl_Animals
-WHERE Name = 'Buddy' AND Species = 'Dog';
+FROM tbl_Animals AS a
+WHERE a.Name = 'Buddy'
+AND a.Species = 'Dog'
+AND NOT EXISTS (
+    SELECT 1 FROM tbl_Dogs AS d
+    WHERE d.AnimalID = a.AnimalID
+);
 
--- CAT DETAILS
+-- =============================================
+-- 5. CAT DETAILS
+-- =============================================
 
 INSERT INTO tbl_Cats (AnimalID, Temperament, IndoorPreference)
 SELECT AnimalID, 'Gentle', 1
-FROM tbl_Animals
-WHERE Name = 'Luna' AND Species = 'Cat';
+FROM tbl_Animals AS a
+WHERE a.Name = 'Luna'
+AND a.Species = 'Cat'
+AND NOT EXISTS (
+    SELECT 1 FROM tbl_Cats AS c
+    WHERE c.AnimalID = a.AnimalID
+);
 
-GO
-
-SELECT
-    AnimalID,
-    Name,
-    Species,
-    Breed,
-    Age,
-    Status
-FROM tbl_Animals;
-GO
-
-
-
--- SAMPLE ANIMAL REQUIREMENTS
+-- =============================================
+-- 6. SAMPLE ANIMAL REQUIREMENTS
+-- =============================================
 
 INSERT INTO tbl_AnimalRequirements
     (AnimalID, RequiresFencedYard, GoodWithChildren,
-     GoodWithOtherPets, MinimumExperience, RequirementNotes,
-     RequirementsVerified)
+     GoodWithOtherPets, MinimumExperience,
+     RequirementNotes, RequirementsVerified)
 SELECT
-    AnimalID,
-    0,
-    1,
-    1,
-    'Beginner',
+    AnimalID, 0, 1, 1, 'Beginner',
     'Friendly with children and other household pets.',
     1
-FROM tbl_Animals
-WHERE Name = 'Buddy' AND Species = 'Dog';
+FROM tbl_Animals AS a
+WHERE a.Name = 'Buddy'
+AND a.Species = 'Dog'
+AND NOT EXISTS (
+    SELECT 1 FROM tbl_AnimalRequirements AS r
+    WHERE r.AnimalID = a.AnimalID
+);
 
 INSERT INTO tbl_AnimalRequirements
     (AnimalID, RequiresFencedYard, GoodWithChildren,
-     GoodWithOtherPets, MinimumExperience, RequirementNotes,
-     RequirementsVerified)
+     GoodWithOtherPets, MinimumExperience,
+     RequirementNotes, RequirementsVerified)
 SELECT
-    AnimalID,
-    0,
-    1,
-    0,
-    'Beginner',
+    AnimalID, 0, 1, 0, 'Beginner',
     'Best suited for a calm indoor home.',
     1
-FROM tbl_Animals
-WHERE Name = 'Luna' AND Species = 'Cat';
+FROM tbl_Animals AS a
+WHERE a.Name = 'Luna'
+AND a.Species = 'Cat'
+AND NOT EXISTS (
+    SELECT 1 FROM tbl_AnimalRequirements AS r
+    WHERE r.AnimalID = a.AnimalID
+);
 
-GO
-
-
--- SAMPLE MEDICAL RECORDS
+-- =============================================
+-- 7. SAMPLE MEDICAL RECORDS
+-- =============================================
 
 INSERT INTO tbl_MedicalRecords
-    (AnimalID, RecordType, Description, RecordDate, NextDueDate, CreatedBy)
+    (AnimalID, RecordType, Description, RecordDate,
+     NextDueDate, CreatedBy)
 SELECT
-    AnimalID,
+    a.AnimalID,
     'Vaccination',
     'Sample vaccination record for testing.',
     '2026-11-20',
     '2027-11-20',
-    (SELECT UserID
-     FROM tbl_Users
-     WHERE Username = 'admin_seed')
-FROM tbl_Animals
-WHERE Name = 'Buddy' AND Species = 'Dog';
+    u.UserID
+FROM tbl_Animals AS a
+CROSS JOIN tbl_Users AS u
+WHERE a.Name = 'Buddy'
+AND a.Species = 'Dog'
+AND u.Username = 'admin_seed'
+AND NOT EXISTS (
+    SELECT 1 FROM tbl_MedicalRecords AS m
+    WHERE m.AnimalID = a.AnimalID
+    AND m.RecordType = 'Vaccination'
+    AND m.RecordDate = '2026-11-20'
+);
 
 INSERT INTO tbl_MedicalRecords
-    (AnimalID, RecordType, Description, RecordDate, NextDueDate, CreatedBy)
+    (AnimalID, RecordType, Description, RecordDate,
+     NextDueDate, CreatedBy)
 SELECT
-    AnimalID,
+    a.AnimalID,
     'Checkup',
     'Sample general health checkup record for testing.',
     '2026-11-21',
     NULL,
-    (SELECT UserID
-     FROM tbl_Users
-     WHERE Username = 'admin_seed')
-FROM tbl_Animals
-WHERE Name = 'Luna' AND Species = 'Cat';
+    u.UserID
+FROM tbl_Animals AS a
+CROSS JOIN tbl_Users AS u
+WHERE a.Name = 'Luna'
+AND a.Species = 'Cat'
+AND u.Username = 'admin_seed'
+AND NOT EXISTS (
+    SELECT 1 FROM tbl_MedicalRecords AS m
+    WHERE m.AnimalID = a.AnimalID
+    AND m.RecordType = 'Checkup'
+    AND m.RecordDate = '2026-11-21'
+);
 
-GO
-
-
-SELECT * FROM tbl_AnimalRequirements;
-SELECT * FROM tbl_MedicalRecords;
-GO
-
-
--- SAMPLE ADOPTION APPLICATION
+-- =============================================
+-- 8. SAMPLE ADOPTION APPLICATION
+-- Keep the application Submitted.
+-- =============================================
 
 INSERT INTO tbl_Applications
     (AnimalID, AdopterID, Status, AdopterMessage)
@@ -167,60 +220,47 @@ SELECT
 FROM tbl_Animals AS a
 CROSS JOIN tbl_Adopters AS ad
 WHERE a.Name = 'Buddy'
-  AND a.Species = 'Dog'
-  AND ad.FullName = 'Juan Dela Cruz'
-  AND NOT EXISTS (
-      SELECT 1
-      FROM tbl_Applications AS existing
-      WHERE existing.AnimalID = a.AnimalID
-        AND existing.AdopterID = ad.AdopterID
-  );
+AND a.Species = 'Dog'
+AND ad.FullName = 'Juan Dela Cruz'
+AND NOT EXISTS (
+    SELECT 1
+    FROM tbl_Applications AS existing
+    WHERE existing.AnimalID = a.AnimalID
+    AND existing.AdopterID = ad.AdopterID
+);
 
-GO
-
-
-SELECT
-    app.ApplicationID,
-    ad.FullName AS AdopterName,
-    an.Name AS AnimalName,
-    app.Status,
-    app.SubmittedAt
-FROM tbl_Applications AS app
-INNER JOIN tbl_Adopters AS ad
-    ON app.AdopterID = ad.AdopterID
-INNER JOIN tbl_Animals AS an
-    ON app.AnimalID = an.AnimalID;
-GO
-
-
--- SAMPLE APPLICATION SCORE
+-- =============================================
+-- 9. SAMPLE COMPATIBILITY SCORE
+-- Six required criteria and their exact weights.
+-- Sample total: 90 points.
+-- =============================================
 
 INSERT INTO tbl_ApplicationScores
-    (ApplicationID, TotalScore, SafetyPassed, SafetyNotes, ScoreVersion)
+    (ApplicationID, TotalScore, SafetyPassed,
+     SafetyNotes, ScoreVersion)
 SELECT
     app.ApplicationID,
-    94.00,
+    90.00,
     1,
-    'Sample application passed the initial safety assessment.',
+    'Sample score for database testing. Recalculate through the application service.',
     '1.0'
 FROM tbl_Applications AS app
-INNER JOIN tbl_Animals AS an
-    ON app.AnimalID = an.AnimalID
+INNER JOIN tbl_Animals AS a
+    ON app.AnimalID = a.AnimalID
 INNER JOIN tbl_Adopters AS ad
     ON app.AdopterID = ad.AdopterID
-WHERE an.Name = 'Buddy'
-  AND ad.FullName = 'Juan Dela Cruz'
-  AND NOT EXISTS (
-      SELECT 1
-      FROM tbl_ApplicationScores AS existing
-      WHERE existing.ApplicationID = app.ApplicationID
-  );
+WHERE a.Name = 'Buddy'
+AND a.Species = 'Dog'
+AND ad.FullName = 'Juan Dela Cruz'
+AND NOT EXISTS (
+    SELECT 1
+    FROM tbl_ApplicationScores AS s
+    WHERE s.ApplicationID = app.ApplicationID
+);
 
-GO
-
-
-
--- SAMPLE APPLICATION SCORE DETAILS
+-- =============================================
+-- 10. SAMPLE SCORE DETAILS
+-- =============================================
 
 INSERT INTO tbl_ApplicationScoreDetails
     (ScoreID, CriterionName, Weight, MatchFactor, EarnedPoints)
@@ -231,154 +271,98 @@ SELECT
     criteria.MatchFactor,
     criteria.EarnedPoints
 FROM tbl_ApplicationScores AS s
+INNER JOIN tbl_Applications AS app
+    ON s.ApplicationID = app.ApplicationID
+INNER JOIN tbl_Animals AS a
+    ON app.AnimalID = a.AnimalID
+INNER JOIN tbl_Adopters AS ad
+    ON app.AdopterID = ad.AdopterID
 CROSS JOIN (
-    SELECT 'Home Environment' AS CriterionName,
-           CAST(40.00 AS DECIMAL(5,2)) AS Weight,
-           CAST(1.000 AS DECIMAL(4,3)) AS MatchFactor,
-           CAST(40.00 AS DECIMAL(6,2)) AS EarnedPoints
+    SELECT
+        'Animal Type' AS CriterionName,
+        CAST(20.00 AS DECIMAL(5,2)) AS Weight,
+        CAST(1.000 AS DECIMAL(4,3)) AS MatchFactor,
+        CAST(20.00 AS DECIMAL(6,2)) AS EarnedPoints
 
     UNION ALL
 
-    SELECT 'Activity Level', 30.00, 0.900, 27.00
+    SELECT 'Size', 15.00, 1.000, 15.00
 
     UNION ALL
 
-    SELECT 'Experience Level', 20.00, 0.850, 17.00
+    SELECT 'Living Arrangement', 20.00, 1.000, 20.00
 
     UNION ALL
 
-    SELECT 'Animal Preferences', 10.00, 1.000, 10.00
+    SELECT 'Yard/Space', 15.00, 1.000, 15.00
+
+    UNION ALL
+
+    SELECT 'Activity Level', 20.00, 0.500, 10.00
+
+    UNION ALL
+
+    SELECT 'Other Pets', 10.00, 1.000, 10.00
 ) AS criteria
-WHERE s.ApplicationID = (
-    SELECT TOP 1 app.ApplicationID
-    FROM tbl_Applications AS app
-    INNER JOIN tbl_Animals AS an
-        ON app.AnimalID = an.AnimalID
-    INNER JOIN tbl_Adopters AS ad
-        ON app.AdopterID = ad.AdopterID
-    WHERE an.Name = 'Buddy'
-      AND ad.FullName = 'Juan Dela Cruz'
-    ORDER BY app.ApplicationID
-)
+WHERE a.Name = 'Buddy'
+AND a.Species = 'Dog'
+AND ad.FullName = 'Juan Dela Cruz'
 AND NOT EXISTS (
     SELECT 1
     FROM tbl_ApplicationScoreDetails AS existing
     WHERE existing.ScoreID = s.ScoreID
-      AND existing.CriterionName = criteria.CriterionName
+    AND existing.CriterionName = criteria.CriterionName
 );
 
-GO
+-- =============================================
+-- 11. DISPLAY SAMPLE DATA
+-- =============================================
 
+SELECT UserID, Username, Role
+FROM tbl_Users
+WHERE Username IN ('admin_seed', 'adopter_seed');
+
+SELECT *
+FROM tbl_Adopters;
+
+SELECT AnimalID, Name, Species, Status
+FROM tbl_Animals;
+
+SELECT *
+FROM tbl_AnimalRequirements;
+
+SELECT *
+FROM tbl_MedicalRecords;
 
 SELECT
+    app.ApplicationID,
     ad.FullName AS AdopterName,
-    an.Name AS AnimalName,
+    a.Name AS AnimalName,
+    app.Status,
+    app.SubmittedAt
+FROM tbl_Applications AS app
+INNER JOIN tbl_Adopters AS ad
+    ON app.AdopterID = ad.AdopterID
+INNER JOIN tbl_Animals AS a
+    ON app.AnimalID = a.AnimalID;
+
+SELECT
     s.TotalScore,
     s.SafetyPassed,
     d.CriterionName,
+    d.Weight,
+    d.MatchFactor,
     d.EarnedPoints
 FROM tbl_ApplicationScores AS s
 INNER JOIN tbl_Applications AS app
     ON s.ApplicationID = app.ApplicationID
+INNER JOIN tbl_Animals AS a
+    ON app.AnimalID = a.AnimalID
 INNER JOIN tbl_Adopters AS ad
     ON app.AdopterID = ad.AdopterID
-INNER JOIN tbl_Animals AS an
-    ON app.AnimalID = an.AnimalID
 INNER JOIN tbl_ApplicationScoreDetails AS d
-    ON s.ScoreID = d.ScoreID;
-GO
-
-
--- APPROVE THE SAMPLE APPLICATION
-
-UPDATE tbl_Applications
-SET
-    Status = 'Approved',
-    ReviewedBy = (
-        SELECT UserID
-        FROM tbl_Users
-        WHERE Username = 'admin_seed'
-    ),
-    ReviewedAt = SYSDATETIME(),
-    ReviewNotes = 'Sample application approved for database testing.'
-WHERE ApplicationID = (
-    SELECT TOP 1 app.ApplicationID
-    FROM tbl_Applications AS app
-    INNER JOIN tbl_Animals AS an
-        ON app.AnimalID = an.AnimalID
-    INNER JOIN tbl_Adopters AS ad
-        ON app.AdopterID = ad.AdopterID
-    WHERE an.Name = 'Buddy'
-      AND ad.FullName = 'Juan Dela Cruz'
-    ORDER BY app.ApplicationID
-)
-AND Status = 'Submitted';
+    ON s.ScoreID = d.ScoreID
+WHERE a.Name = 'Buddy'
+AND ad.FullName = 'Juan Dela Cruz';
 
 GO
-
-
-
-UPDATE tbl_Animals
-SET Status = 'Adopted'
-WHERE AnimalID = (
-    SELECT TOP 1 app.AnimalID
-    FROM tbl_Applications AS app
-    INNER JOIN tbl_Animals AS an
-        ON app.AnimalID = an.AnimalID
-    INNER JOIN tbl_Adopters AS ad
-        ON app.AdopterID = ad.AdopterID
-    WHERE an.Name = 'Buddy'
-      AND ad.FullName = 'Juan Dela Cruz'
-    ORDER BY app.ApplicationID
-);
-
-GO
-
-
--- SAMPLE ADOPTION HISTORY
-
-INSERT INTO tbl_AdoptionHistory
-    (ApplicationID, AdoptionDate, Notes)
-SELECT
-    ApplicationID,
-    CONVERT(date, GETDATE()),
-    'Sample adoption record for database testing.'
-FROM tbl_Applications
-WHERE Status = 'Approved'
-AND ApplicationID = (
-    SELECT TOP 1 app.ApplicationID
-    FROM tbl_Applications AS app
-    INNER JOIN tbl_Animals AS an
-        ON app.AnimalID = an.AnimalID
-    INNER JOIN tbl_Adopters AS ad
-        ON app.AdopterID = ad.AdopterID
-    WHERE an.Name = 'Buddy'
-      AND ad.FullName = 'Juan Dela Cruz'
-    ORDER BY app.ApplicationID
-)
-AND NOT EXISTS (
-    SELECT 1
-    FROM tbl_AdoptionHistory AS history
-    WHERE history.ApplicationID = tbl_Applications.ApplicationID
-);
-
-GO
-
-
-SELECT
-    h.AdoptionID,
-    ad.FullName AS AdopterName,
-    an.Name AS AnimalName,
-    app.Status AS ApplicationStatus,
-    h.AdoptionDate,
-    h.Notes
-FROM tbl_AdoptionHistory AS h
-INNER JOIN tbl_Applications AS app
-    ON h.ApplicationID = app.ApplicationID
-INNER JOIN tbl_Adopters AS ad
-    ON app.AdopterID = ad.AdopterID
-INNER JOIN tbl_Animals AS an
-    ON app.AnimalID = an.AnimalID;
-
-GO
-
