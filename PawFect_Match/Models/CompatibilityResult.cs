@@ -1,4 +1,6 @@
-﻿using System;
+﻿
+using System;
+using System.Collections.Generic;
 
 namespace PawFect_Match.Models
 {
@@ -15,11 +17,14 @@ namespace PawFect_Match.Models
 
         public DateTime CalculatedAt { get; set; }
 
+        public List<CompatibilityScoreDetail> Details { get; set; }
+
         public CompatibilityResult()
         {
             SafetyNotes = "";
             ScoreVersion = "1.0";
             CalculatedAt = DateTime.Now;
+            Details = new List<CompatibilityScoreDetail>();
         }
     }
 }
