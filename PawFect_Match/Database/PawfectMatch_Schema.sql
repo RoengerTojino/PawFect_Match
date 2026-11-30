@@ -2,7 +2,7 @@
 -- =============================================
 -- PAWFECT MATCH DATABASE
 -- Database: DB_PawfectMatch
--- Source: Appendix A, Pages 26-27
+-- Source: Project Specification, Appendix A
 -- =============================================
 
 -- 1. CREATE DATABASE
@@ -71,7 +71,7 @@ CREATE TABLE tbl_Animals (
     Description NVARCHAR(1000) NULL,
     PhotoPath NVARCHAR(500) NULL,
     Status NVARCHAR(20) NOT NULL DEFAULT 'Available'
-        CHECK (Status IN ('Available','On Hold','Adopted','Archived')),
+        CHECK (Status IN ('Available', 'On Hold', 'Adopted', 'Archived')),
     CreatedAt DATETIME2 NOT NULL DEFAULT SYSDATETIME(),
     IsArchived BIT NOT NULL DEFAULT 0
 );
@@ -233,6 +233,7 @@ CREATE TABLE tbl_AdoptionHistory (
         FOREIGN KEY (ApplicationID)
         REFERENCES tbl_Applications(ApplicationID)
 );
+
 GO
 
 -- =============================================
@@ -247,6 +248,16 @@ CREATE INDEX IX_Applications_Status_SubmittedAt
 
 CREATE INDEX IX_MedicalRecords_AnimalID_RecordDate
     ON tbl_MedicalRecords(AnimalID, RecordDate DESC);
+
+-- Prevent duplicate active applications by the same adopter
+-- for the same animal.
+CREATE UNIQUE INDEX UX_Applications_Active
+    ON tbl_Applications(AdopterID, AnimalID)
+    WHERE Status IN ('Submitted', 'UnderReview', 'Approved');
+
+-- Prevent more than one approved application for the same animal.
+CREATE UNIQUE INDEX UX_Applications_OneApprovedPerAnimal
+    ON tbl_Applications(AnimalID)
+    WHERE Status = 'Approved';
+
 GO
-
-

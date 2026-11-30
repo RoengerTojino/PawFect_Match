@@ -128,6 +128,9 @@ namespace PawFect_Match.Services
             string username,
             string password)
         {
+            // Clear any previous session before a new login attempt.
+            SessionContext.Logout();
+
             if (string.IsNullOrWhiteSpace(username) ||
                 string.IsNullOrEmpty(password))
             {
@@ -175,7 +178,6 @@ namespace PawFect_Match.Services
                     "must contain at least 8 characters.");
             }
 
-            // Normalize username and email.
             adopter.Username = adopter.Username.Trim();
             adopter.Email = adopter.Email.Trim();
 
@@ -185,21 +187,18 @@ namespace PawFect_Match.Services
             AdopterRepository adopterRepository =
                 new AdopterRepository();
 
-            // Check for duplicate username.
             if (userRepository.UsernameExists(adopter.Username))
             {
                 throw new InvalidOperationException(
                     "Username is already taken.");
             }
 
-            // Check for duplicate email.
             if (userRepository.EmailExists(adopter.Email))
             {
                 throw new InvalidOperationException(
                     "Email is already registered.");
             }
 
-            // Ensure this registration creates an Adopter account.
             adopter.PasswordHash = HashPassword(password);
 
             using (SqlConnection connection =
@@ -212,19 +211,16 @@ namespace PawFect_Match.Services
                 {
                     try
                     {
-                        // Insert the user account.
                         userRepository.AddUser(
                             adopter,
                             connection,
                             transaction);
 
-                        // Insert the adopter profile.
                         adopterRepository.AddAdopterProfile(
                             adopter,
                             connection,
                             transaction);
 
-                        // Commit both inserts together.
                         transaction.Commit();
 
                         return adopter.UserID;

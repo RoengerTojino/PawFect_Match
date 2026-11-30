@@ -10,7 +10,7 @@ namespace PawFect_Match.Repositories
 {
     public class MedicalRecordRepository
     {
-        // Retrieve all medical records of an animal.
+        // Retrieve all active medical records of an animal.
         public List<MedicalRecord> GetRecordsByAnimalID(int animalID)
         {
             if (animalID <= 0)
@@ -46,33 +46,34 @@ namespace PawFect_Match.Repositories
                         while (reader.Read())
                         {
                             MedicalRecord record =
-                                new MedicalRecord();
+                                new MedicalRecord
+                                {
+                                    MedicalRecordID =
+                                        Convert.ToInt32(reader["MedicalRecordID"]),
 
-                            record.MedicalRecordID =
-                                Convert.ToInt32(reader["MedicalRecordID"]);
+                                    AnimalID =
+                                        Convert.ToInt32(reader["AnimalID"]),
 
-                            record.AnimalID =
-                                Convert.ToInt32(reader["AnimalID"]);
+                                    RecordType =
+                                        reader["RecordType"].ToString(),
 
-                            record.RecordType =
-                                reader["RecordType"].ToString();
+                                    Description =
+                                        reader["Description"].ToString(),
 
-                            record.Description =
-                                reader["Description"].ToString();
+                                    RecordDate =
+                                        Convert.ToDateTime(reader["RecordDate"]),
 
-                            record.RecordDate =
-                                Convert.ToDateTime(reader["RecordDate"]);
+                                    NextDueDate =
+                                        reader["NextDueDate"] == DBNull.Value
+                                        ? (DateTime?)null
+                                        : Convert.ToDateTime(reader["NextDueDate"]),
 
-                            record.NextDueDate =
-                                reader["NextDueDate"] == DBNull.Value
-                                ? (DateTime?)null
-                                : Convert.ToDateTime(reader["NextDueDate"]);
+                                    CreatedBy =
+                                        Convert.ToInt32(reader["CreatedBy"]),
 
-                            record.CreatedBy =
-                                Convert.ToInt32(reader["CreatedBy"]);
-
-                            record.IsArchived =
-                                Convert.ToBoolean(reader["IsArchived"]);
+                                    IsArchived =
+                                        Convert.ToBoolean(reader["IsArchived"])
+                                };
 
                             records.Add(record);
                         }
@@ -94,6 +95,20 @@ namespace PawFect_Match.Repositories
 
             if (record.CreatedBy <= 0)
                 throw new ArgumentException("Invalid user ID.");
+
+            if (string.IsNullOrWhiteSpace(record.RecordType) ||
+                record.RecordType.Trim().Length > 40)
+            {
+                throw new ArgumentException(
+                    "Record type is required and cannot exceed 40 characters.");
+            }
+
+            if (string.IsNullOrWhiteSpace(record.Description) ||
+                record.Description.Trim().Length > 1000)
+            {
+                throw new ArgumentException(
+                    "Description is required and cannot exceed 1000 characters.");
+            }
 
             using (SqlConnection connection =
                 DatabaseConnection.GetConnection())
@@ -121,11 +136,11 @@ namespace PawFect_Match.Repositories
 
                     command.Parameters.Add(
                         "@RecordType", SqlDbType.NVarChar, 40).Value =
-                        record.RecordType;
+                        record.RecordType.Trim();
 
                     command.Parameters.Add(
                         "@Description", SqlDbType.NVarChar, 1000).Value =
-                        record.Description;
+                        record.Description.Trim();
 
                     command.Parameters.Add(
                         "@RecordDate", SqlDbType.Date).Value =

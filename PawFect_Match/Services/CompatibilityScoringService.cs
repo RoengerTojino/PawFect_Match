@@ -35,11 +35,20 @@ namespace PawFect_Match.Services
             if (applicationID <= 0)
                 throw new ArgumentException("Invalid application ID.");
 
-            // SAFETY VALIDATION MUST HAPPEN BEFORE SCORING.
+            if (animal.AnimalID <= 0 ||
+                requirement.AnimalID != animal.AnimalID)
+            {
+                throw new InvalidOperationException(
+                    "Animal requirements do not match the selected animal.");
+            }
+
+            // Safety validation must happen before scoring.
             SafetyCheckResult safetyResult =
                 _safetyCheckService.CheckAdopter(adopter, requirement);
 
-            if (!safetyResult.Passed || safetyResult.NeedsReview)
+            if (safetyResult == null ||
+                !safetyResult.Passed ||
+                safetyResult.NeedsReview)
             {
                 throw new InvalidOperationException(
                     "Scoring cannot proceed because safety validation failed " +
@@ -48,8 +57,12 @@ namespace PawFect_Match.Services
 
             ValidateScoringInformation(adopter, animal);
 
-            CompatibilityResult result = new CompatibilityResult();
-            result.ApplicationID = applicationID;
+            CompatibilityResult result = new CompatibilityResult
+            {
+                ApplicationID = applicationID,
+                SafetyPassed = true,
+                SafetyNotes = "All safety requirements passed."
+            };
 
             decimal totalScore = 0;
 
@@ -127,13 +140,11 @@ namespace PawFect_Match.Services
             AddScore(details, ref totalScore,
                 "Other Pets", 10, otherPetsFactor);
 
-            // Prepare the result.
+            // Store the completed scoring result.
             result.TotalScore = totalScore;
             result.Details = details;
-            result.SafetyPassed = true;
-            result.SafetyNotes = "All safety requirements passed.";
 
-            // Save the score and its individual criteria.
+            // Save the result and its six scoring details.
             _compatibilityRepository.SaveCompatibilityResult(result);
 
             return result;
@@ -172,21 +183,28 @@ namespace PawFect_Match.Services
                 throw new InvalidOperationException(
                     "Animal activity level requires verification.");
 
-            ValidatePreference(adopter.PreferredAnimal, "Dog", "Cat");
-            ValidatePreference(adopter.PreferredSize,
+            ValidateAdopterPreference(
+                adopter.PreferredAnimal, "Dog", "Cat");
+
+            ValidateAdopterPreference(
+                adopter.PreferredSize,
                 "Small", "Medium", "Large");
-            ValidatePreference(adopter.ActivityLevel,
+
+            ValidateAdopterPreference(
+                adopter.ActivityLevel,
                 "Low", "Moderate", "High");
 
-            ValidatePreference(animal.Species, "Dog", "Cat");
-            ValidatePreference(animal.Size,
-                "Small", "Medium", "Large");
-            ValidatePreference(animal.ActivityLevel,
-                "Low", "Moderate", "High");
+            ValidateAnimalValue(animal.Species, "Dog", "Cat");
+
+            ValidateAnimalValue(
+                animal.Size, "Small", "Medium", "Large");
+
+            ValidateAnimalValue(
+                animal.ActivityLevel, "Low", "Moderate", "High");
         }
 
-        // Ensure a value belongs to its supported options.
-        private void ValidatePreference(
+        // Validate adopter preferences, including No preference.
+        private void ValidateAdopterPreference(
             string value,
             params string[] allowedValues)
         {
@@ -196,6 +214,18 @@ namespace PawFect_Match.Services
             {
                 return;
             }
+
+            ValidateAnimalValue(value, allowedValues);
+        }
+
+        // Validate an actual animal or supported preference value.
+        private void ValidateAnimalValue(
+            string value,
+            params string[] allowedValues)
+        {
+            if (string.IsNullOrWhiteSpace(value))
+                throw new InvalidOperationException(
+                    "A required compatibility value is missing.");
 
             foreach (string allowedValue in allowedValues)
             {
@@ -231,7 +261,7 @@ namespace PawFect_Match.Services
                 : 0.0m;
         }
 
-        // Compare values using the defined ranking system.
+        // Compare values using the existing ranking system.
         private decimal GetRankedMatch(
             string adopterValue,
             string animalValue,
@@ -301,14 +331,12 @@ namespace PawFect_Match.Services
         {
             string homeType = adopter.HomeType.Trim();
 
-            // Project scoring rule: a house receives a full match.
             if (homeType.Equals(
                 "House", StringComparison.OrdinalIgnoreCase))
             {
                 return 1.0m;
             }
 
-            // Project scoring rule: apartment suitability.
             if (homeType.Equals(
                 "Apartment", StringComparison.OrdinalIgnoreCase))
             {
@@ -355,15 +383,15 @@ namespace PawFect_Match.Services
             }
 
             CompatibilityScoreDetail detail =
-                new CompatibilityScoreDetail();
-
-            detail.CriterionName = criterion;
-            detail.Weight = weight;
-            detail.MatchFactor = matchFactor;
-            detail.EarnedPoints = weight * matchFactor;
+                new CompatibilityScoreDetail
+                {
+                    CriterionName = criterion,
+                    Weight = weight,
+                    MatchFactor = matchFactor,
+                    EarnedPoints = weight * matchFactor
+                };
 
             details.Add(detail);
-
             totalScore += detail.EarnedPoints;
         }
     }

@@ -28,7 +28,7 @@ namespace PawFect_Match.Services
                     "Animal requirements have not been verified.");
             }
 
-            // Check fenced yard requirement
+            // Check fenced yard requirement.
             if (requirement.RequiresFencedYard &&
                 !adopter.HasFencedYard)
             {
@@ -37,7 +37,7 @@ namespace PawFect_Match.Services
                     "This animal requires a fenced yard.");
             }
 
-            // Check compatibility with children
+            // Check compatibility with children.
             if (adopter.HasChildren)
             {
                 if (requirement.GoodWithChildren == null)
@@ -54,7 +54,7 @@ namespace PawFect_Match.Services
                 }
             }
 
-            // Check compatibility with other pets
+            // Check compatibility with other pets.
             if (adopter.HasOtherPets)
             {
                 if (requirement.GoodWithOtherPets == null)
@@ -71,24 +71,29 @@ namespace PawFect_Match.Services
                 }
             }
 
-            // Check minimum experience level
-            int adopterExperience =
-                GetExperienceRank(adopter.ExperienceLevel);
-
-            int requiredExperience =
-                GetExperienceRank(requirement.MinimumExperience);
-
-            if (adopterExperience == 0 || requiredExperience == 0)
+            // Check minimum experience only when the animal
+            // actually has a minimum experience requirement.
+            if (!string.IsNullOrWhiteSpace(
+                requirement.MinimumExperience))
             {
-                result.NeedsReview = true;
-                result.Issues.Add(
-                    "Adopter or animal experience requirements need verification.");
-            }
-            else if (adopterExperience < requiredExperience)
-            {
-                result.Passed = false;
-                result.Issues.Add(
-                    "The adopter does not meet the minimum experience requirement.");
+                int adopterExperience =
+                    GetExperienceRank(adopter.ExperienceLevel);
+
+                int requiredExperience =
+                    GetExperienceRank(requirement.MinimumExperience);
+
+                if (adopterExperience == 0 || requiredExperience == 0)
+                {
+                    result.NeedsReview = true;
+                    result.Issues.Add(
+                        "Adopter or animal experience requirements need verification.");
+                }
+                else if (adopterExperience < requiredExperience)
+                {
+                    result.Passed = false;
+                    result.Issues.Add(
+                        "The adopter does not meet the minimum experience requirement.");
+                }
             }
 
             return result;

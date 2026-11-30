@@ -253,6 +253,7 @@ namespace PawFect_Match.Repositories
         }
 
         // Approve or reject an application.
+        // Prevents multiple approved applications for the same animal.
         public bool ReviewApplication(
             int applicationID,
             int adminUserID,
@@ -279,25 +280,116 @@ namespace PawFect_Match.Repositories
                 {
                     try
                     {
-                        string query = @"
+                        // Confirm that the reviewer is an active administrator.
+                        string adminQuery = @"
+                            SELECT COUNT(1)
+                            FROM tbl_Users
+                            WHERE UserID = @AdminUserID
+                            AND Role = 'Admin'
+                            AND IsActive = 1";
+
+                        using (SqlCommand command =
+                            new SqlCommand(adminQuery, connection, transaction))
+                        {
+                            command.Parameters.Add(
+                                "@AdminUserID", SqlDbType.Int).Value = adminUserID;
+
+                            if (Convert.ToInt32(command.ExecuteScalar()) == 0)
+                            {
+                                throw new UnauthorizedAccessException(
+                                    "Only an active administrator can review applications.");
+                            }
+                        }
+
+                        // Lock the target application and retrieve its animal.
+                        string applicationQuery = @"
+                            SELECT AnimalID
+                            FROM tbl_Applications WITH (UPDLOCK, HOLDLOCK)
+                            WHERE ApplicationID = @ApplicationID
+                            AND Status IN ('Submitted', 'UnderReview')";
+
+                        int animalID;
+
+                        using (SqlCommand command =
+                            new SqlCommand(applicationQuery, connection, transaction))
+                        {
+                            command.Parameters.Add(
+                                "@ApplicationID", SqlDbType.Int).Value = applicationID;
+
+                            object result = command.ExecuteScalar();
+
+                            if (result == null || result == DBNull.Value)
+                            {
+                                transaction.Commit();
+                                return false;
+                            }
+
+                            animalID = Convert.ToInt32(result);
+                        }
+
+                        // Approval requires the animal to remain available.
+                        if (newStatus == ApplicationStatus.Approved)
+                        {
+                            string animalQuery = @"
+                                SELECT COUNT(1)
+                                FROM tbl_Animals WITH (UPDLOCK, HOLDLOCK)
+                                WHERE AnimalID = @AnimalID
+                                AND Status = 'Available'
+                                AND IsArchived = 0";
+
+                            using (SqlCommand command =
+                                new SqlCommand(animalQuery, connection, transaction))
+                            {
+                                command.Parameters.Add(
+                                    "@AnimalID", SqlDbType.Int).Value = animalID;
+
+                                if (Convert.ToInt32(command.ExecuteScalar()) == 0)
+                                {
+                                    throw new InvalidOperationException(
+                                        "This animal is no longer available. " +
+                                        "The application cannot be approved.");
+                                }
+                            }
+
+                            // Check whether another application is already approved
+                            // for this animal. Exclude the current application.
+                            string approvedQuery = @"
+                                SELECT COUNT(1)
+                                FROM tbl_Applications WITH (UPDLOCK, HOLDLOCK)
+                                WHERE AnimalID = @AnimalID
+                                AND ApplicationID <> @ApplicationID
+                                AND Status = 'Approved'";
+
+                            using (SqlCommand command =
+                                new SqlCommand(approvedQuery, connection, transaction))
+                            {
+                                command.Parameters.Add(
+                                    "@AnimalID", SqlDbType.Int).Value = animalID;
+
+                                command.Parameters.Add(
+                                    "@ApplicationID", SqlDbType.Int).Value = applicationID;
+
+                                if (Convert.ToInt32(command.ExecuteScalar()) > 0)
+                                {
+                                    throw new InvalidOperationException(
+                                        "Another application for this animal " +
+                                        "has already been approved.");
+                                }
+                            }
+                        }
+
+                        // Update the application only after all checks pass.
+                        string updateQuery = @"
                             UPDATE tbl_Applications
                             SET Status = @Status,
                                 ReviewedBy = @AdminUserID,
                                 ReviewedAt = @ReviewedAt,
                                 ReviewNotes = @ReviewNotes
                             WHERE ApplicationID = @ApplicationID
-                            AND Status IN ('Submitted', 'UnderReview')
-                            AND EXISTS
-                            (
-                                SELECT 1
-                                FROM tbl_Users
-                                WHERE UserID = @AdminUserID
-                                AND Role = 'Admin'
-                                AND IsActive = 1
-                            )";
+                            AND Status IN ('Submitted', 'UnderReview')";
 
                         using (SqlCommand command =
-                            new SqlCommand(query, connection, transaction))
+                            new SqlCommand(updateQuery, connection, transaction))
                         {
                             command.Parameters.Add(
                                 "@Status", SqlDbType.NVarChar, 20).Value =
@@ -317,8 +409,7 @@ namespace PawFect_Match.Repositories
                                 reviewNotes.Trim();
 
                             command.Parameters.Add(
-                                "@ApplicationID", SqlDbType.Int).Value =
-                                applicationID;
+                                "@ApplicationID", SqlDbType.Int).Value = applicationID;
 
                             bool updated = command.ExecuteNonQuery() > 0;
 
