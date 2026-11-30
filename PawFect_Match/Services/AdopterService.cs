@@ -46,7 +46,6 @@ namespace PawFect_Match.Services
 
             int userID = SessionContext.CurrentUser.UserID;
 
-            // Retrieve the actual profile from the database.
             Adopter existing =
                 _adopterRepository.GetAdopterByUserID(userID);
 
@@ -64,24 +63,30 @@ namespace PawFect_Match.Services
             adopter.Username = existing.Username;
             adopter.Email = existing.Email;
             adopter.PasswordHash = existing.PasswordHash;
-            
             adopter.IsActive = existing.IsActive;
             adopter.CreatedAt = existing.CreatedAt;
 
             adopter.FullName = adopter.FullName.Trim();
             adopter.Phone = NormalizeOptional(adopter.Phone);
             adopter.Address = NormalizeOptional(adopter.Address);
+
             adopter.PreferredAnimal =
                 NormalizePreference(adopter.PreferredAnimal);
+
             adopter.PreferredSize =
                 NormalizePreference(adopter.PreferredSize);
+
             adopter.HomeType = adopter.HomeType.Trim();
             adopter.ActivityLevel = adopter.ActivityLevel.Trim();
+
             adopter.OtherPetDetails =
                 NormalizeOptional(adopter.OtherPetDetails);
+
             adopter.ChildrenAgeGroup =
                 NormalizeOptional(adopter.ChildrenAgeGroup);
-            adopter.ExperienceLevel = adopter.ExperienceLevel.Trim();
+
+            adopter.ExperienceLevel =
+                adopter.ExperienceLevel.Trim();
 
             bool updated =
                 _adopterRepository.UpdateAdopterProfile(adopter);
@@ -104,17 +109,20 @@ namespace PawFect_Match.Services
 
             ValidateRequired(adopter.HomeType, 30, "Home type");
             ValidateRequired(adopter.ActivityLevel, 20, "Activity level");
+
             ValidateOptional(
                 adopter.OtherPetDetails, 500, "Other pet details");
+
             ValidateOptional(
                 adopter.ChildrenAgeGroup, 50, "Children age group");
+
             ValidateRequired(
                 adopter.ExperienceLevel, 30, "Experience level");
 
-            ValidateRequired(
-                adopter.PreferredAnimal, 20, "Preferred animal");
-            ValidateRequired(
-                adopter.PreferredSize, 20, "Preferred size");
+            // Preferences may be blank because they will become
+            // "No preference" before being saved.
+            ValidatePreference(adopter.PreferredAnimal, 20, "Preferred animal");
+            ValidatePreference(adopter.PreferredSize, 20, "Preferred size");
 
             if (adopter.HasFencedYard && !adopter.HasYard)
             {
@@ -157,6 +165,19 @@ namespace PawFect_Match.Services
         }
 
         private void ValidateOptional(
+            string value,
+            int maximumLength,
+            string fieldName)
+        {
+            if (value != null && value.Trim().Length > maximumLength)
+            {
+                throw new ArgumentException(
+                    fieldName + " cannot exceed " +
+                    maximumLength + " characters.");
+            }
+        }
+
+        private void ValidatePreference(
             string value,
             int maximumLength,
             string fieldName)
