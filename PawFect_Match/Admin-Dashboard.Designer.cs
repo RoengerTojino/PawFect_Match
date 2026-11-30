@@ -30,6 +30,7 @@
         {
             panel1 = new Panel();
             pnlSideBar = new Panel();
+            picLogo = new PictureBox();
             bntLogOut = new Button();
             bntHistory = new Button();
             bntApplications = new Button();
@@ -50,12 +51,13 @@
             lblTotalAdoptions = new Label();
             lblCompletedAdoptions = new Label();
             pnlAvailable = new Panel();
+            lblTotalAvailableAnimals = new Label();
             lblAvailableAnimals = new Label();
             bntRefresh = new Button();
-            lblTotalAvailableAnimals = new Label();
             dgvRecentApplications = new DataGridView();
             lblRecent = new Label();
             pnlSideBar.SuspendLayout();
+            ((System.ComponentModel.ISupportInitialize)picLogo).BeginInit();
             pnlAnimalcards.SuspendLayout();
             pnlApplications.SuspendLayout();
             pnlAdopters.SuspendLayout();
@@ -72,6 +74,8 @@
             // 
             // pnlSideBar
             // 
+            pnlSideBar.BackColor = Color.DarkGreen;
+            pnlSideBar.Controls.Add(picLogo);
             pnlSideBar.Controls.Add(bntLogOut);
             pnlSideBar.Controls.Add(bntHistory);
             pnlSideBar.Controls.Add(bntApplications);
@@ -85,73 +89,94 @@
             pnlSideBar.Size = new Size(210, 600);
             pnlSideBar.TabIndex = 1;
             // 
+            // picLogo
+            // 
+            picLogo.Image = Properties.Resources.Pawfect_Match_Adoption_Logo;
+            picLogo.Location = new Point(36, 7);
+            picLogo.Name = "picLogo";
+            picLogo.Size = new Size(125, 62);
+            picLogo.SizeMode = PictureBoxSizeMode.Zoom;
+            picLogo.TabIndex = 8;
+            picLogo.TabStop = false;
+            // 
             // bntLogOut
             // 
-            bntLogOut.Location = new Point(18, 512);
+            bntLogOut.BackColor = Color.OrangeRed;
+            bntLogOut.ForeColor = SystemColors.ControlLightLight;
+            bntLogOut.Location = new Point(18, 546);
             bntLogOut.Name = "bntLogOut";
             bntLogOut.Size = new Size(180, 40);
             bntLogOut.TabIndex = 7;
             bntLogOut.Text = "Log-Out";
-            bntLogOut.UseVisualStyleBackColor = true;
+            bntLogOut.UseVisualStyleBackColor = false;
             // 
             // bntHistory
             // 
-            bntHistory.Location = new Point(18, 395);
+            bntHistory.BackColor = Color.LightGreen;
+            bntHistory.Location = new Point(18, 442);
             bntHistory.Name = "bntHistory";
             bntHistory.Size = new Size(180, 40);
             bntHistory.TabIndex = 6;
             bntHistory.Text = "Adaption History";
-            bntHistory.UseVisualStyleBackColor = true;
+            bntHistory.UseVisualStyleBackColor = false;
             // 
             // bntApplications
             // 
-            bntApplications.Location = new Point(18, 323);
+            bntApplications.BackColor = Color.LightGreen;
+            bntApplications.Location = new Point(18, 370);
             bntApplications.Name = "bntApplications";
             bntApplications.Size = new Size(180, 40);
             bntApplications.TabIndex = 5;
             bntApplications.Text = "Applications";
-            bntApplications.UseVisualStyleBackColor = true;
+            bntApplications.UseVisualStyleBackColor = false;
             // 
             // bntAdopters
             // 
-            bntAdopters.Location = new Point(18, 258);
+            bntAdopters.BackColor = Color.LightGreen;
+            bntAdopters.Location = new Point(18, 305);
             bntAdopters.Name = "bntAdopters";
             bntAdopters.Size = new Size(180, 40);
             bntAdopters.TabIndex = 4;
             bntAdopters.Text = "Manage Adopters";
-            bntAdopters.UseVisualStyleBackColor = true;
+            bntAdopters.UseVisualStyleBackColor = false;
             // 
             // bntMedicals
             // 
-            bntMedicals.Location = new Point(18, 186);
+            bntMedicals.BackColor = Color.LightGreen;
+            bntMedicals.Location = new Point(18, 233);
             bntMedicals.Name = "bntMedicals";
             bntMedicals.Size = new Size(180, 40);
             bntMedicals.TabIndex = 3;
             bntMedicals.Text = "Medical Records";
-            bntMedicals.UseVisualStyleBackColor = true;
+            bntMedicals.UseVisualStyleBackColor = false;
             // 
             // bntAnimals
             // 
-            bntAnimals.Location = new Point(18, 119);
+            bntAnimals.BackColor = Color.LightGreen;
+            bntAnimals.Location = new Point(18, 166);
             bntAnimals.Name = "bntAnimals";
             bntAnimals.Size = new Size(180, 40);
             bntAnimals.TabIndex = 2;
             bntAnimals.Text = "Manage Animals";
-            bntAnimals.UseVisualStyleBackColor = true;
+            bntAnimals.UseVisualStyleBackColor = false;
             // 
             // bntDashboard
             // 
-            bntDashboard.Location = new Point(18, 59);
+            bntDashboard.BackColor = Color.LimeGreen;
+            bntDashboard.Font = new Font("Microsoft Sans Serif", 10.2F, FontStyle.Regular, GraphicsUnit.Point, 0);
+            bntDashboard.Location = new Point(18, 106);
             bntDashboard.Name = "bntDashboard";
             bntDashboard.Size = new Size(180, 40);
             bntDashboard.TabIndex = 1;
             bntDashboard.Text = "Dashboard";
-            bntDashboard.UseVisualStyleBackColor = true;
+            bntDashboard.UseVisualStyleBackColor = false;
             // 
             // lblLogo
             // 
             lblLogo.AutoSize = true;
-            lblLogo.Location = new Point(53, 7);
+            lblLogo.BackColor = Color.Green;
+            lblLogo.ForeColor = SystemColors.ControlLightLight;
+            lblLogo.Location = new Point(46, 72);
             lblLogo.Name = "lblLogo";
             lblLogo.Size = new Size(105, 20);
             lblLogo.TabIndex = 0;
@@ -179,6 +204,7 @@
             // 
             // pnlAnimalcards
             // 
+            pnlAnimalcards.BackColor = Color.PaleGreen;
             pnlAnimalcards.Controls.Add(lblTotalAnimalCounts);
             pnlAnimalcards.Controls.Add(lblTotalAnimals);
             pnlAnimalcards.Location = new Point(248, 121);
@@ -207,6 +233,7 @@
             // 
             // pnlApplications
             // 
+            pnlApplications.BackColor = Color.PaleGreen;
             pnlApplications.Controls.Add(lblTotalApplications);
             pnlApplications.Controls.Add(lblApplications);
             pnlApplications.Location = new Point(649, 121);
@@ -234,6 +261,7 @@
             // 
             // pnlAdopters
             // 
+            pnlAdopters.BackColor = Color.PaleGreen;
             pnlAdopters.Controls.Add(lblTotalAdoptions);
             pnlAdopters.Controls.Add(lblCompletedAdoptions);
             pnlAdopters.Location = new Point(248, 285);
@@ -261,12 +289,22 @@
             // 
             // pnlAvailable
             // 
+            pnlAvailable.BackColor = Color.PaleGreen;
             pnlAvailable.Controls.Add(lblTotalAvailableAnimals);
             pnlAvailable.Controls.Add(lblAvailableAnimals);
             pnlAvailable.Location = new Point(649, 275);
             pnlAvailable.Name = "pnlAvailable";
             pnlAvailable.Size = new Size(250, 125);
             pnlAvailable.TabIndex = 7;
+            // 
+            // lblTotalAvailableAnimals
+            // 
+            lblTotalAvailableAnimals.AutoSize = true;
+            lblTotalAvailableAnimals.Location = new Point(119, 67);
+            lblTotalAvailableAnimals.Name = "lblTotalAvailableAnimals";
+            lblTotalAvailableAnimals.Size = new Size(17, 20);
+            lblTotalAvailableAnimals.TabIndex = 1;
+            lblTotalAvailableAnimals.Text = "0";
             // 
             // lblAvailableAnimals
             // 
@@ -279,28 +317,22 @@
             // 
             // bntRefresh
             // 
+            bntRefresh.BackColor = Color.LightGreen;
+            bntRefresh.ForeColor = SystemColors.ActiveCaptionText;
             bntRefresh.Location = new Point(867, 12);
             bntRefresh.Name = "bntRefresh";
             bntRefresh.Size = new Size(94, 29);
             bntRefresh.TabIndex = 8;
             bntRefresh.Text = "Refresh";
-            bntRefresh.UseVisualStyleBackColor = true;
-            // 
-            // lblTotalAvailableAnimals
-            // 
-            lblTotalAvailableAnimals.AutoSize = true;
-            lblTotalAvailableAnimals.Location = new Point(119, 67);
-            lblTotalAvailableAnimals.Name = "lblTotalAvailableAnimals";
-            lblTotalAvailableAnimals.Size = new Size(17, 20);
-            lblTotalAvailableAnimals.TabIndex = 1;
-            lblTotalAvailableAnimals.Text = "0";
+            bntRefresh.UseVisualStyleBackColor = false;
             // 
             // dgvRecentApplications
             // 
             dgvRecentApplications.AllowUserToAddRows = false;
             dgvRecentApplications.AllowUserToDeleteRows = false;
+            dgvRecentApplications.BackgroundColor = Color.White;
             dgvRecentApplications.ColumnHeadersHeightSizeMode = DataGridViewColumnHeadersHeightSizeMode.AutoSize;
-            dgvRecentApplications.Location = new Point(230, 466);
+            dgvRecentApplications.Location = new Point(232, 463);
             dgvRecentApplications.MultiSelect = false;
             dgvRecentApplications.Name = "dgvRecentApplications";
             dgvRecentApplications.ReadOnly = true;
@@ -322,6 +354,7 @@
             // 
             AutoScaleDimensions = new SizeF(8F, 20F);
             AutoScaleMode = AutoScaleMode.Font;
+            BackColor = Color.OldLace;
             ClientSize = new Size(982, 603);
             Controls.Add(lblRecent);
             Controls.Add(dgvRecentApplications);
@@ -338,6 +371,7 @@
             Text = "Admin_Dashboard";
             pnlSideBar.ResumeLayout(false);
             pnlSideBar.PerformLayout();
+            ((System.ComponentModel.ISupportInitialize)picLogo).EndInit();
             pnlAnimalcards.ResumeLayout(false);
             pnlAnimalcards.PerformLayout();
             pnlApplications.ResumeLayout(false);
@@ -383,5 +417,7 @@
         private Label lblTotalAvailableAnimals;
         private DataGridView dgvRecentApplications;
         private Label lblRecent;
+        private PictureBox picLogo;
+        private PictureBox pictureBox3;
     }
 }

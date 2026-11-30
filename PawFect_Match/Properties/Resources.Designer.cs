@@ -92,6 +92,36 @@ namespace PawFect_Match.Properties {
         internal static System.Drawing.Bitmap Pawfect_Match_Adoption_Logo {
             get {
                 object obj = ResourceManager.GetObject("Pawfect Match Adoption Logo", resourceCulture);
+        internal static System.Drawing.Bitmap download__2_ {
+            get {
+                object obj = ResourceManager.GetObject("download (2)", resourceCulture);
+                return ((System.Drawing.Bitmap)(obj));
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized resource of type System.Drawing.Bitmap.
+        /// </summary>
+        internal static System.Drawing.Bitmap download__3_ {
+            get {
+                object obj = ResourceManager.GetObject("download (3)", resourceCulture);
+                return ((System.Drawing.Bitmap)(obj));
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized resource of type System.Drawing.Bitmap.
+        /// </summary>
+        internal static System.Drawing.Bitmap download__4_ {
+            get {
+                object obj = ResourceManager.GetObject("download (4)", resourceCulture);
+                return ((System.Drawing.Bitmap)(obj));
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized resource of type System.Drawing.Bitmap.
+        /// </summary>
         internal static System.Drawing.Bitmap imgbin_computer_icons_others_jtPgL6TeSke8mhkKxuJxk292X {
             get {
                 object obj = ResourceManager.GetObject("imgbin-computer-icons-others-jtPgL6TeSke8mhkKxuJxk292X", resourceCulture);
@@ -116,8 +146,19 @@ namespace PawFect_Match.Properties {
             get {
                 object obj = ResourceManager.GetObject("pexels-tomas-andreopoulos-747795", resourceCulture);
         internal static System.Drawing.Bitmap OIP__4_ {
+        internal static System.Drawing.Bitmap OIP__3_ {
             get {
-                object obj = ResourceManager.GetObject("OIP (4)", resourceCulture);
+                object obj = ResourceManager.GetObject("OIP (3)", resourceCulture);
+                return ((System.Drawing.Bitmap)(obj));
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized resource of type System.Drawing.Bitmap.
+        /// </summary>
+        internal static System.Drawing.Bitmap OIP__5_ {
+            get {
+                object obj = ResourceManager.GetObject("OIP (5)", resourceCulture);
                 return ((System.Drawing.Bitmap)(obj));
             }
         }
