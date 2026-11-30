@@ -10,9 +10,12 @@ namespace PawFect_Match.Repositories
 {
     public class MedicalRecordRepository
     {
-        // Retrieve all medical records of an animal
+        // Retrieve all medical records of an animal.
         public List<MedicalRecord> GetRecordsByAnimalID(int animalID)
         {
+            if (animalID <= 0)
+                throw new ArgumentException("Invalid animal ID.");
+
             List<MedicalRecord> records =
                 new List<MedicalRecord>();
 
@@ -80,13 +83,17 @@ namespace PawFect_Match.Repositories
             return records;
         }
 
-        // Add a new medical record
+        // Add a new medical record.
         public int AddMedicalRecord(MedicalRecord record)
         {
             if (record == null)
-            {
-                throw new ArgumentNullException("record");
-            }
+                throw new ArgumentNullException(nameof(record));
+
+            if (record.AnimalID <= 0)
+                throw new ArgumentException("Invalid animal ID.");
+
+            if (record.CreatedBy <= 0)
+                throw new ArgumentException("Invalid user ID.");
 
             using (SqlConnection connection =
                 DatabaseConnection.GetConnection())
@@ -113,21 +120,21 @@ namespace PawFect_Match.Repositories
                         record.AnimalID;
 
                     command.Parameters.Add(
-                        "@RecordType", SqlDbType.NVarChar, 50).Value =
+                        "@RecordType", SqlDbType.NVarChar, 40).Value =
                         record.RecordType;
 
                     command.Parameters.Add(
-                        "@Description", SqlDbType.NVarChar, -1).Value =
+                        "@Description", SqlDbType.NVarChar, 1000).Value =
                         record.Description;
 
                     command.Parameters.Add(
-                        "@RecordDate", SqlDbType.DateTime2).Value =
-                        record.RecordDate;
+                        "@RecordDate", SqlDbType.Date).Value =
+                        record.RecordDate.Date;
 
                     command.Parameters.Add(
-                        "@NextDueDate", SqlDbType.DateTime2).Value =
+                        "@NextDueDate", SqlDbType.Date).Value =
                         record.NextDueDate.HasValue
-                        ? (object)record.NextDueDate.Value
+                        ? (object)record.NextDueDate.Value.Date
                         : DBNull.Value;
 
                     command.Parameters.Add(
