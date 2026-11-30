@@ -83,19 +83,25 @@
             pnlDogFields = new Panel();
             cmbTraining = new ComboBox();
             pnlCatsField = new Panel();
-            cmbTemperement = new ComboBox();
-            lblCat = new Label();
-            lblIndoor = new Label();
             chkIndoor = new CheckBox();
+            lblIndoor = new Label();
+            lblCat = new Label();
+            cmbTemperement = new ComboBox();
+            pictureBox1 = new PictureBox();
+            pictureBox2 = new PictureBox();
             pnlSidebar.SuspendLayout();
             ((System.ComponentModel.ISupportInitialize)dgvAnimals).BeginInit();
             ((System.ComponentModel.ISupportInitialize)numAge).BeginInit();
             pnlDogFields.SuspendLayout();
             pnlCatsField.SuspendLayout();
+            ((System.ComponentModel.ISupportInitialize)pictureBox1).BeginInit();
+            ((System.ComponentModel.ISupportInitialize)pictureBox2).BeginInit();
             SuspendLayout();
             // 
             // pnlSidebar
             // 
+            pnlSidebar.BackColor = Color.DarkGreen;
+            pnlSidebar.Controls.Add(pictureBox1);
             pnlSidebar.Controls.Add(bntLogOut);
             pnlSidebar.Controls.Add(bntHistory);
             pnlSidebar.Controls.Add(bntApplications);
@@ -111,71 +117,85 @@
             // 
             // bntLogOut
             // 
-            bntLogOut.Location = new Point(5, 639);
+            bntLogOut.BackColor = Color.OrangeRed;
+            bntLogOut.FlatAppearance.BorderSize = 0;
+            bntLogOut.FlatStyle = FlatStyle.Flat;
+            bntLogOut.ForeColor = SystemColors.ControlLight;
+            bntLogOut.Location = new Point(3, 630);
             bntLogOut.Name = "bntLogOut";
             bntLogOut.Size = new Size(180, 40);
             bntLogOut.TabIndex = 7;
             bntLogOut.Text = "Log-Out";
-            bntLogOut.UseVisualStyleBackColor = true;
+            bntLogOut.UseVisualStyleBackColor = false;
             // 
             // bntHistory
             // 
-            bntHistory.Location = new Point(3, 396);
+            bntHistory.BackColor = Color.PaleGreen;
+            bntHistory.Location = new Point(3, 446);
             bntHistory.Name = "bntHistory";
             bntHistory.Size = new Size(180, 40);
             bntHistory.TabIndex = 6;
             bntHistory.Text = "History";
-            bntHistory.UseVisualStyleBackColor = true;
+            bntHistory.UseVisualStyleBackColor = false;
             // 
             // bntApplications
             // 
-            bntApplications.Location = new Point(3, 327);
+            bntApplications.BackColor = Color.PaleGreen;
+            bntApplications.Location = new Point(3, 377);
             bntApplications.Name = "bntApplications";
             bntApplications.Size = new Size(180, 40);
             bntApplications.TabIndex = 5;
             bntApplications.Text = "Applications";
-            bntApplications.UseVisualStyleBackColor = true;
+            bntApplications.UseVisualStyleBackColor = false;
             // 
             // bntAdopters
             // 
-            bntAdopters.Location = new Point(3, 255);
+            bntAdopters.BackColor = Color.PaleGreen;
+            bntAdopters.Location = new Point(3, 305);
             bntAdopters.Name = "bntAdopters";
             bntAdopters.Size = new Size(180, 40);
             bntAdopters.TabIndex = 4;
             bntAdopters.Text = "Adopters";
-            bntAdopters.UseVisualStyleBackColor = true;
+            bntAdopters.UseVisualStyleBackColor = false;
             // 
             // bntMedicals
             // 
-            bntMedicals.Location = new Point(3, 193);
+            bntMedicals.BackColor = Color.PaleGreen;
+            bntMedicals.Location = new Point(3, 243);
             bntMedicals.Name = "bntMedicals";
             bntMedicals.Size = new Size(180, 40);
             bntMedicals.TabIndex = 3;
             bntMedicals.Text = "Medical Records";
-            bntMedicals.UseVisualStyleBackColor = true;
+            bntMedicals.UseVisualStyleBackColor = false;
             // 
             // bntAnimal
             // 
-            bntAnimal.Location = new Point(3, 131);
+            bntAnimal.BackColor = Color.DarkGreen;
+            bntAnimal.FlatAppearance.BorderSize = 0;
+            bntAnimal.FlatStyle = FlatStyle.Flat;
+            bntAnimal.ForeColor = SystemColors.ControlLightLight;
+            bntAnimal.Location = new Point(3, 181);
             bntAnimal.Name = "bntAnimal";
             bntAnimal.Size = new Size(180, 40);
             bntAnimal.TabIndex = 2;
             bntAnimal.Text = "Animals";
-            bntAnimal.UseVisualStyleBackColor = true;
+            bntAnimal.UseVisualStyleBackColor = false;
             // 
             // bntDashboard
             // 
-            bntDashboard.Location = new Point(3, 66);
+            bntDashboard.BackColor = Color.LightGreen;
+            bntDashboard.Location = new Point(3, 116);
             bntDashboard.Name = "bntDashboard";
             bntDashboard.Size = new Size(180, 40);
             bntDashboard.TabIndex = 1;
             bntDashboard.Text = "Dashboard";
-            bntDashboard.UseVisualStyleBackColor = true;
+            bntDashboard.UseVisualStyleBackColor = false;
             // 
             // lblTitle
             // 
             lblTitle.AutoSize = true;
-            lblTitle.Location = new Point(38, 13);
+            lblTitle.ForeColor = SystemColors.ControlLightLight;
+            lblTitle.Location = new Point(31, 76);
             lblTitle.Name = "lblTitle";
             lblTitle.Size = new Size(105, 20);
             lblTitle.TabIndex = 0;
@@ -202,12 +222,16 @@
             // 
             // bntRefresh
             // 
+            bntRefresh.BackColor = Color.DarkGreen;
+            bntRefresh.FlatAppearance.BorderSize = 0;
+            bntRefresh.FlatStyle = FlatStyle.Flat;
+            bntRefresh.ForeColor = SystemColors.ControlLightLight;
             bntRefresh.Location = new Point(1010, 17);
             bntRefresh.Name = "bntRefresh";
             bntRefresh.Size = new Size(100, 35);
             bntRefresh.TabIndex = 4;
             bntRefresh.Text = "Refresh";
-            bntRefresh.UseVisualStyleBackColor = true;
+            bntRefresh.UseVisualStyleBackColor = false;
             // 
             // lblSearch
             // 
@@ -266,6 +290,7 @@
             dgvAnimals.AllowUserToAddRows = false;
             dgvAnimals.AllowUserToDeleteRows = false;
             dgvAnimals.AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill;
+            dgvAnimals.BackgroundColor = SystemColors.Window;
             dgvAnimals.ColumnHeadersHeightSizeMode = DataGridViewColumnHeadersHeightSizeMode.AutoSize;
             dgvAnimals.Columns.AddRange(new DataGridViewColumn[] { AnimalID, AnimalName, Species, Breed, Age, Gender, Size, Status });
             dgvAnimals.Location = new Point(226, 144);
@@ -328,7 +353,7 @@
             // lblName
             // 
             lblName.AutoSize = true;
-            lblName.Location = new Point(222, 370);
+            lblName.Location = new Point(223, 370);
             lblName.Name = "lblName";
             lblName.Size = new Size(49, 20);
             lblName.TabIndex = 12;
@@ -489,48 +514,68 @@
             // 
             // bntAdd
             // 
+            bntAdd.BackColor = Color.DarkGreen;
+            bntAdd.FlatAppearance.BorderSize = 0;
+            bntAdd.FlatStyle = FlatStyle.Flat;
+            bntAdd.ForeColor = SystemColors.ControlLightLight;
             bntAdd.Location = new Point(334, 707);
             bntAdd.Name = "bntAdd";
             bntAdd.Size = new Size(120, 35);
             bntAdd.TabIndex = 31;
             bntAdd.Text = "Add";
-            bntAdd.UseVisualStyleBackColor = true;
+            bntAdd.UseVisualStyleBackColor = false;
             // 
             // bntSave
             // 
+            bntSave.BackColor = Color.DarkGreen;
+            bntSave.FlatAppearance.BorderSize = 0;
+            bntSave.FlatStyle = FlatStyle.Flat;
+            bntSave.ForeColor = SystemColors.ControlLightLight;
             bntSave.Location = new Point(590, 707);
             bntSave.Name = "bntSave";
             bntSave.Size = new Size(120, 35);
             bntSave.TabIndex = 32;
             bntSave.Text = "Save";
-            bntSave.UseVisualStyleBackColor = true;
+            bntSave.UseVisualStyleBackColor = false;
             // 
             // bntUpdate
             // 
+            bntUpdate.BackColor = Color.DarkGreen;
+            bntUpdate.FlatAppearance.BorderSize = 0;
+            bntUpdate.FlatStyle = FlatStyle.Flat;
+            bntUpdate.ForeColor = SystemColors.ControlLightLight;
             bntUpdate.Location = new Point(460, 707);
             bntUpdate.Name = "bntUpdate";
             bntUpdate.Size = new Size(120, 35);
             bntUpdate.TabIndex = 33;
             bntUpdate.Text = "Update";
-            bntUpdate.UseVisualStyleBackColor = true;
+            bntUpdate.UseVisualStyleBackColor = false;
             // 
             // bntClear
             // 
+            bntClear.BackColor = Color.DarkGreen;
+            bntClear.FlatAppearance.BorderSize = 0;
+            bntClear.FlatStyle = FlatStyle.Flat;
+            bntClear.ForeColor = SystemColors.ControlLightLight;
             bntClear.Location = new Point(842, 707);
             bntClear.Name = "bntClear";
             bntClear.Size = new Size(100, 35);
             bntClear.TabIndex = 34;
             bntClear.Text = "Clear";
-            bntClear.UseVisualStyleBackColor = true;
+            bntClear.UseVisualStyleBackColor = false;
             // 
             // btnArchive
             // 
+            btnArchive.BackColor = Color.DarkGreen;
+            btnArchive.FlatAppearance.BorderSize = 0;
+            btnArchive.FlatStyle = FlatStyle.Flat;
+            btnArchive.ForeColor = SystemColors.ControlLightLight;
             btnArchive.Location = new Point(716, 707);
             btnArchive.Name = "btnArchive";
             btnArchive.Size = new Size(120, 35);
             btnArchive.TabIndex = 35;
             btnArchive.Text = "Archive";
-            btnArchive.UseVisualStyleBackColor = true;
+            btnArchive.UseVisualStyleBackColor = false;
             // 
             // lblTraining
             // 
@@ -569,33 +614,6 @@
             pnlCatsField.Size = new Size(217, 199);
             pnlCatsField.TabIndex = 38;
             // 
-            // cmbTemperement
-            // 
-            cmbTemperement.FormattingEnabled = true;
-            cmbTemperement.Items.AddRange(new object[] { "Not Trained", "Basic Trained", "Trained", "in Training" });
-            cmbTemperement.Location = new Point(14, 27);
-            cmbTemperement.Name = "cmbTemperement";
-            cmbTemperement.Size = new Size(191, 28);
-            cmbTemperement.TabIndex = 0;
-            // 
-            // lblCat
-            // 
-            lblCat.AutoSize = true;
-            lblCat.Location = new Point(38, 4);
-            lblCat.Name = "lblCat";
-            lblCat.Size = new Size(127, 20);
-            lblCat.TabIndex = 39;
-            lblCat.Text = "Cat Temperement";
-            // 
-            // lblIndoor
-            // 
-            lblIndoor.AutoSize = true;
-            lblIndoor.Location = new Point(14, 81);
-            lblIndoor.Name = "lblIndoor";
-            lblIndoor.Size = new Size(133, 20);
-            lblIndoor.TabIndex = 40;
-            lblIndoor.Text = "Indoor Preferences";
-            // 
             // chkIndoor
             // 
             chkIndoor.AutoSize = true;
@@ -606,11 +624,60 @@
             chkIndoor.Text = "Indoor Only";
             chkIndoor.UseVisualStyleBackColor = true;
             // 
+            // lblIndoor
+            // 
+            lblIndoor.AutoSize = true;
+            lblIndoor.Location = new Point(14, 81);
+            lblIndoor.Name = "lblIndoor";
+            lblIndoor.Size = new Size(133, 20);
+            lblIndoor.TabIndex = 40;
+            lblIndoor.Text = "Indoor Preferences";
+            // 
+            // lblCat
+            // 
+            lblCat.AutoSize = true;
+            lblCat.Location = new Point(38, 4);
+            lblCat.Name = "lblCat";
+            lblCat.Size = new Size(127, 20);
+            lblCat.TabIndex = 39;
+            lblCat.Text = "Cat Temperement";
+            // 
+            // cmbTemperement
+            // 
+            cmbTemperement.FormattingEnabled = true;
+            cmbTemperement.Items.AddRange(new object[] { "Not Trained", "Basic Trained", "Trained", "in Training" });
+            cmbTemperement.Location = new Point(14, 27);
+            cmbTemperement.Name = "cmbTemperement";
+            cmbTemperement.Size = new Size(191, 28);
+            cmbTemperement.TabIndex = 0;
+            // 
+            // pictureBox1
+            // 
+            pictureBox1.Image = Properties.Resources.Pawfect_Match_Adoption_Logo;
+            pictureBox1.Location = new Point(22, 5);
+            pictureBox1.Name = "pictureBox1";
+            pictureBox1.Size = new Size(125, 62);
+            pictureBox1.SizeMode = PictureBoxSizeMode.Zoom;
+            pictureBox1.TabIndex = 8;
+            pictureBox1.TabStop = false;
+            // 
+            // pictureBox2
+            // 
+            pictureBox2.Image = Properties.Resources.pexels_tomas_andreopoulos_747795;
+            pictureBox2.Location = new Point(668, 439);
+            pictureBox2.Name = "pictureBox2";
+            pictureBox2.Size = new Size(206, 147);
+            pictureBox2.SizeMode = PictureBoxSizeMode.Zoom;
+            pictureBox2.TabIndex = 39;
+            pictureBox2.TabStop = false;
+            // 
             // Animal_Management
             // 
             AutoScaleDimensions = new SizeF(8F, 20F);
             AutoScaleMode = AutoScaleMode.Font;
+            BackColor = Color.OldLace;
             ClientSize = new Size(1126, 754);
+            Controls.Add(pictureBox2);
             Controls.Add(pnlCatsField);
             Controls.Add(pnlDogFields);
             Controls.Add(btnArchive);
@@ -658,6 +725,8 @@
             pnlDogFields.PerformLayout();
             pnlCatsField.ResumeLayout(false);
             pnlCatsField.PerformLayout();
+            ((System.ComponentModel.ISupportInitialize)pictureBox1).EndInit();
+            ((System.ComponentModel.ISupportInitialize)pictureBox2).EndInit();
             ResumeLayout(false);
             PerformLayout();
         }
@@ -725,5 +794,7 @@
         private Label lblCat;
         private CheckBox chkIndoor;
         private Label lblIndoor;
+        private PictureBox pictureBox1;
+        private PictureBox pictureBox2;
     }
 }
