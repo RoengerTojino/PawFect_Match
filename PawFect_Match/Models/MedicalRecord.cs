@@ -1,4 +1,5 @@
-﻿using System;
+﻿
+using System;
 
 namespace PawFect_Match.Models
 {
@@ -20,7 +21,8 @@ namespace PawFect_Match.Models
         {
             RecordType = "";
             Description = "";
-            RecordDate = DateTime.Now;
+            RecordDate = DateTime.Today;
+            NextDueDate = null;
             IsArchived = false;
         }
     }

@@ -1,4 +1,5 @@
-﻿using System;
+﻿
+using System;
 using System.Data;
 using System.Data.SqlClient;
 using PawFect_Match.Data;
@@ -13,20 +14,22 @@ namespace PawFect_Match.Repositories
             using (SqlConnection connection =
                 DatabaseConnection.GetConnection())
             {
-                string query =
-                    "SELECT COUNT(1) FROM tbl_Users WHERE Username = @Username";
+                string query = @"
+                    SELECT COUNT(1)
+                    FROM tbl_Users
+                    WHERE Username = @Username";
 
                 using (SqlCommand command =
                     new SqlCommand(query, connection))
                 {
                     command.Parameters.Add(
-                        "@Username", SqlDbType.VarChar, 50).Value = username;
+                        "@Username", SqlDbType.NVarChar, 50).Value =
+                        username;
 
                     connection.Open();
 
-                    int count = (int)command.ExecuteScalar();
-
-                    return count > 0;
+                    return Convert.ToInt32(
+                        command.ExecuteScalar()) > 0;
                 }
             }
         }
@@ -36,20 +39,22 @@ namespace PawFect_Match.Repositories
             using (SqlConnection connection =
                 DatabaseConnection.GetConnection())
             {
-                string query =
-                    "SELECT COUNT(1) FROM tbl_Users WHERE Email = @Email";
+                string query = @"
+                    SELECT COUNT(1)
+                    FROM tbl_Users
+                    WHERE Email = @Email";
 
                 using (SqlCommand command =
                     new SqlCommand(query, connection))
                 {
                     command.Parameters.Add(
-                        "@Email", SqlDbType.VarChar, 150).Value = email;
+                        "@Email", SqlDbType.NVarChar, 254).Value =
+                        email;
 
                     connection.Open();
 
-                    int count = (int)command.ExecuteScalar();
-
-                    return count > 0;
+                    return Convert.ToInt32(
+                        command.ExecuteScalar()) > 0;
                 }
             }
         }
@@ -59,26 +64,26 @@ namespace PawFect_Match.Repositories
             using (SqlConnection connection =
                 DatabaseConnection.GetConnection())
             {
-                string query =
-                    @"SELECT UserID, Username, Email, PasswordHash,
-                             Role, IsActive, CreatedAt
-                      FROM tbl_Users
-                      WHERE Username = @Username";
+                string query = @"
+                    SELECT UserID, Username, Email, PasswordHash,
+                           Role, IsActive, CreatedAt
+                    FROM tbl_Users
+                    WHERE Username = @Username";
 
                 using (SqlCommand command =
                     new SqlCommand(query, connection))
                 {
                     command.Parameters.Add(
-                        "@Username", SqlDbType.VarChar, 50).Value = username;
+                        "@Username", SqlDbType.NVarChar, 50).Value =
+                        username;
 
                     connection.Open();
 
-                    using (SqlDataReader reader = command.ExecuteReader())
+                    using (SqlDataReader reader =
+                        command.ExecuteReader())
                     {
                         if (!reader.Read())
-                        {
                             return null;
-                        }
 
                         UserAccount user;
 
@@ -97,17 +102,126 @@ namespace PawFect_Match.Repositories
                             return null;
                         }
 
-                        user.UserID = Convert.ToInt32(reader["UserID"]);
-                        user.Username = reader["Username"].ToString();
-                        user.Email = reader["Email"].ToString();
-                        user.PasswordHash = reader["PasswordHash"].ToString();
-                        user.IsActive = Convert.ToBoolean(reader["IsActive"]);
-                        user.CreatedAt = Convert.ToDateTime(reader["CreatedAt"]);
+                        user.UserID =
+                            Convert.ToInt32(reader["UserID"]);
+
+                        user.Username =
+                            reader["Username"].ToString();
+
+                        user.Email =
+                            reader["Email"].ToString();
+
+                        user.PasswordHash =
+                            reader["PasswordHash"].ToString();
+
+                        user.IsActive =
+                            Convert.ToBoolean(reader["IsActive"]);
+
+                        user.CreatedAt =
+                            Convert.ToDateTime(reader["CreatedAt"]);
 
                         return user;
                     }
                 }
             }
+        }
+
+        public int AddUser(UserAccount user)
+        {
+            if (user == null)
+                throw new ArgumentNullException(nameof(user));
+
+            using (SqlConnection connection =
+                DatabaseConnection.GetConnection())
+            {
+                connection.Open();
+
+                string query = @"
+                    INSERT INTO tbl_Users
+                    (Username, Email, PasswordHash, Role, IsActive, CreatedAt)
+                    VALUES
+                    (@Username, @Email, @PasswordHash, @Role, @IsActive, @CreatedAt);
+
+                    SELECT CAST(SCOPE_IDENTITY() AS INT);";
+
+                using (SqlCommand command =
+                    new SqlCommand(query, connection))
+                {
+                    AddUserParameters(command, user);
+
+                    int userID =
+                        Convert.ToInt32(command.ExecuteScalar());
+
+                    user.UserID = userID;
+
+                    return userID;
+                }
+            }
+        }
+
+        public int AddUser(
+            UserAccount user,
+            SqlConnection connection,
+            SqlTransaction transaction)
+        {
+            if (user == null)
+                throw new ArgumentNullException(nameof(user));
+
+            if (connection == null)
+                throw new ArgumentNullException(nameof(connection));
+
+            if (transaction == null)
+                throw new ArgumentNullException(nameof(transaction));
+
+            string query = @"
+                INSERT INTO tbl_Users
+                (Username, Email, PasswordHash, Role, IsActive, CreatedAt)
+                VALUES
+                (@Username, @Email, @PasswordHash, @Role, @IsActive, @CreatedAt);
+
+                SELECT CAST(SCOPE_IDENTITY() AS INT);";
+
+            using (SqlCommand command =
+                new SqlCommand(query, connection, transaction))
+            {
+                AddUserParameters(command, user);
+
+                int userID =
+                    Convert.ToInt32(command.ExecuteScalar());
+
+                user.UserID = userID;
+
+                return userID;
+            }
+        }
+
+        private void AddUserParameters(
+            SqlCommand command,
+            UserAccount user)
+        {
+            command.Parameters.Add(
+                "@Username", SqlDbType.NVarChar, 50).Value =
+                user.Username;
+
+            command.Parameters.Add(
+                "@Email", SqlDbType.NVarChar, 254).Value =
+                user.Email;
+
+            command.Parameters.Add(
+                "@PasswordHash", SqlDbType.NVarChar, 500).Value =
+                user.PasswordHash;
+
+            command.Parameters.Add(
+                "@Role", SqlDbType.NVarChar, 20).Value =
+                user.Role.ToString();
+
+            command.Parameters.Add(
+                "@IsActive", SqlDbType.Bit).Value =
+                user.IsActive;
+
+            command.Parameters.Add(
+                "@CreatedAt", SqlDbType.DateTime2).Value =
+                user.CreatedAt;
         }
     }
 }
