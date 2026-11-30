@@ -1,3 +1,4 @@
+
 USE DB_PawfectMatch;
 GO
 
@@ -233,6 +234,8 @@ AND NOT EXISTS (
 -- 9. SAMPLE COMPATIBILITY SCORE
 -- Six required criteria and their exact weights.
 -- Sample total: 90 points.
+-- This is illustrative seed data, not a live
+-- calculation performed by CompatibilityScoringService.
 -- =============================================
 
 INSERT INTO tbl_ApplicationScores
@@ -252,6 +255,7 @@ INNER JOIN tbl_Adopters AS ad
 WHERE a.Name = 'Buddy'
 AND a.Species = 'Dog'
 AND ad.FullName = 'Juan Dela Cruz'
+AND app.Status = 'Submitted'
 AND NOT EXISTS (
     SELECT 1
     FROM tbl_ApplicationScores AS s
@@ -260,7 +264,44 @@ AND NOT EXISTS (
 
 -- =============================================
 -- 10. SAMPLE SCORE DETAILS
+-- Criterion names match CompatibilityScoringService.
 -- =============================================
+
+-- Correct names from the previous seed version.
+
+UPDATE d
+SET CriterionName = 'Animal Size'
+FROM tbl_ApplicationScoreDetails AS d
+INNER JOIN tbl_ApplicationScores AS s
+    ON d.ScoreID = s.ScoreID
+INNER JOIN tbl_Applications AS app
+    ON s.ApplicationID = app.ApplicationID
+INNER JOIN tbl_Animals AS a
+    ON app.AnimalID = a.AnimalID
+INNER JOIN tbl_Adopters AS ad
+    ON app.AdopterID = ad.AdopterID
+WHERE a.Name = 'Buddy'
+AND a.Species = 'Dog'
+AND ad.FullName = 'Juan Dela Cruz'
+AND d.CriterionName = 'Size';
+
+UPDATE d
+SET CriterionName = 'Yard / Space'
+FROM tbl_ApplicationScoreDetails AS d
+INNER JOIN tbl_ApplicationScores AS s
+    ON d.ScoreID = s.ScoreID
+INNER JOIN tbl_Applications AS app
+    ON s.ApplicationID = app.ApplicationID
+INNER JOIN tbl_Animals AS a
+    ON app.AnimalID = a.AnimalID
+INNER JOIN tbl_Adopters AS ad
+    ON app.AdopterID = ad.AdopterID
+WHERE a.Name = 'Buddy'
+AND a.Species = 'Dog'
+AND ad.FullName = 'Juan Dela Cruz'
+AND d.CriterionName = 'Yard/Space';
+
+-- Insert any missing sample score details.
 
 INSERT INTO tbl_ApplicationScoreDetails
     (ScoreID, CriterionName, Weight, MatchFactor, EarnedPoints)
@@ -285,28 +326,24 @@ CROSS JOIN (
         CAST(20.00 AS DECIMAL(6,2)) AS EarnedPoints
 
     UNION ALL
-
-    SELECT 'Size', 15.00, 1.000, 15.00
+    SELECT 'Animal Size', 15.00, 1.000, 15.00
 
     UNION ALL
-
     SELECT 'Living Arrangement', 20.00, 1.000, 20.00
 
     UNION ALL
-
-    SELECT 'Yard/Space', 15.00, 1.000, 15.00
+    SELECT 'Yard / Space', 15.00, 1.000, 15.00
 
     UNION ALL
-
     SELECT 'Activity Level', 20.00, 0.500, 10.00
 
     UNION ALL
-
     SELECT 'Other Pets', 10.00, 1.000, 10.00
 ) AS criteria
 WHERE a.Name = 'Buddy'
 AND a.Species = 'Dog'
 AND ad.FullName = 'Juan Dela Cruz'
+AND app.Status = 'Submitted'
 AND NOT EXISTS (
     SELECT 1
     FROM tbl_ApplicationScoreDetails AS existing
