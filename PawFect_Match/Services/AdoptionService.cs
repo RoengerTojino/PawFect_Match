@@ -38,17 +38,22 @@ namespace PawFect_Match.Services
                     "Invalid application ID.");
             }
 
-            if (application.Status != ApplicationStatus.Approved)
+            // Validate adoption notes.
+            notes = string.IsNullOrWhiteSpace(notes)
+                ? ""
+                : notes.Trim();
+
+            if (notes.Length > 1000)
             {
-                throw new InvalidOperationException(
-                    "Only approved applications can be completed.");
+                throw new ArgumentException(
+                    "Adoption notes cannot exceed 1000 characters.");
             }
 
             AdoptionHistory history = new AdoptionHistory
             {
                 ApplicationID = application.ApplicationID,
-                AdoptionDate = DateTime.Now,
-                Notes = notes ?? ""
+                AdoptionDate = DateTime.Today,
+                Notes = notes
             };
 
             using (SqlConnection connection =
@@ -57,12 +62,13 @@ namespace PawFect_Match.Services
                 connection.Open();
 
                 using (SqlTransaction transaction =
-                    connection.BeginTransaction(IsolationLevel.Serializable))
+                    connection.BeginTransaction(
+                        IsolationLevel.Serializable))
                 {
                     try
                     {
-                        // Retrieve the real animal ID from the approved
-                        // application while locking the application row.
+                        // Retrieve the actual animal ID from the database.
+                        // The database status is authoritative.
                         string applicationQuery = @"
                             SELECT AnimalID
                             FROM tbl_Applications WITH (UPDLOCK, HOLDLOCK)
@@ -78,7 +84,8 @@ namespace PawFect_Match.Services
                                 transaction))
                         {
                             command.Parameters.Add(
-                                "@ApplicationID", SqlDbType.Int).Value =
+                                "@ApplicationID",
+                                SqlDbType.Int).Value =
                                 application.ApplicationID;
 
                             object databaseAnimalID =
@@ -94,8 +101,7 @@ namespace PawFect_Match.Services
                             animalID = Convert.ToInt32(databaseAnimalID);
                         }
 
-                        // Mark the actual animal linked to the approved
-                        // application as adopted.
+                        // Update the animal inside the same transaction.
                         bool animalUpdated =
                             _animalRepository.MarkAnimalAsAdopted(
                                 animalID,
@@ -109,7 +115,7 @@ namespace PawFect_Match.Services
                                 "or has already been adopted.");
                         }
 
-                        // Insert the adoption history in the same transaction.
+                        // Insert adoption history inside the transaction.
                         int adoptionID =
                             _historyRepository.AddAdoptionHistory(
                                 history,
@@ -124,19 +130,21 @@ namespace PawFect_Match.Services
 
                         history.AdoptionID = adoptionID;
 
-                        // Commit all changes together.
+                        // Commit both operations together.
                         transaction.Commit();
 
                         // The application remains Approved.
-                        // The animal's status and adoption history
-                        // indicate that the adoption was completed.
                         application.Status = ApplicationStatus.Approved;
 
                         return history;
                     }
                     catch
                     {
-                        transaction.Rollback();
+                        if (transaction.Connection != null)
+                        {
+                            transaction.Rollback();
+                        }
+
                         throw;
                     }
                 }
