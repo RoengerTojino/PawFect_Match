@@ -1,6 +1,6 @@
 ﻿namespace PawFect_Match
 {
-    partial class Form1
+    partial class AdopterProfileForm
     {
         /// <summary>
         ///  Required designer variable.
@@ -156,7 +156,7 @@
             // comboBox2
             // 
             comboBox2.FormattingEnabled = true;
-            comboBox2.Items.AddRange(new object[] { "Apartment", "House", "Other" });
+            comboBox2.Items.AddRange(new object[] { "House", "Apartment", "Condominium", "Townhouse", "Other" });
             comboBox2.Location = new Point(166, 289);
             comboBox2.Name = "comboBox2";
             comboBox2.Size = new Size(182, 33);
@@ -171,10 +171,12 @@
             chkHasYard.TabIndex = 12;
             chkHasYard.Text = "Has Yard";
             chkHasYard.UseVisualStyleBackColor = true;
+            chkHasYard.CheckedChanged += chkHasYard_CheckedChanged;
             // 
             // chkHasFencedYard
             // 
             chkHasFencedYard.AutoSize = true;
+            chkHasFencedYard.Enabled = false;
             chkHasFencedYard.Location = new Point(30, 391);
             chkHasFencedYard.Name = "chkHasFencedYard";
             chkHasFencedYard.Size = new Size(168, 29);
@@ -209,6 +211,7 @@
             chkHasOtherPets.TabIndex = 16;
             chkHasOtherPets.Text = "Has Other Pets";
             chkHasOtherPets.UseVisualStyleBackColor = true;
+            chkHasOtherPets.CheckedChanged += chkHasOtherPets_CheckedChanged;
             // 
             // txtOtherPetDetails
             // 
@@ -226,6 +229,8 @@
             textBox4.Name = "textBox4";
             textBox4.Size = new Size(150, 46);
             textBox4.TabIndex = 18;
+            textBox4.Visible = false;
+            textBox4.TextChanged += textBox4_TextChanged;
             // 
             // chkHasChildren
             // 
@@ -236,6 +241,7 @@
             chkHasChildren.TabIndex = 19;
             chkHasChildren.Text = "Has Children";
             chkHasChildren.UseVisualStyleBackColor = true;
+            chkHasChildren.CheckedChanged += chkHasChildren_CheckedChanged_1;
             // 
             // cmbChildrenAgeGroup
             // 
@@ -249,10 +255,12 @@
             // comboBox4
             // 
             comboBox4.FormattingEnabled = true;
+            comboBox4.Items.AddRange(new object[] { "Infant (0–2 years)", "Young children (3–6 years)", "Older children (7–12 years)", "Teenagers (13–17 years)" });
             comboBox4.Location = new Point(209, 674);
             comboBox4.Name = "comboBox4";
             comboBox4.Size = new Size(182, 33);
             comboBox4.TabIndex = 21;
+            comboBox4.Visible = false;
             // 
             // label4
             // 
@@ -294,7 +302,7 @@
             btnCancel.UseVisualStyleBackColor = false;
             btnCancel.Click += btnCancel_Click;
             // 
-            // Form1
+            // AdopterProfileForm
             // 
             AutoScaleDimensions = new SizeF(10F, 25F);
             AutoScaleMode = AutoScaleMode.Font;
@@ -326,7 +334,7 @@
             Controls.Add(label2);
             Controls.Add(txtFullName);
             Controls.Add(label1);
-            Name = "Form1";
+            Name = "AdopterProfileForm";
             Text = "AdopterProfileForm";
             Load += Form1_Load;
             ResumeLayout(false);
