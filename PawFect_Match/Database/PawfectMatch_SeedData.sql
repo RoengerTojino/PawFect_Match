@@ -6,37 +6,67 @@ SET NOCOUNT ON;
 
 -- =============================================
 -- 1. SAMPLE USERS
--- NOTE: PasswordHash values are placeholders.
--- These accounts cannot log in through the app.
+-- Uses the same PBKDF2 format as AuthenticationService.
+-- Existing seeded accounts will have their hashes updated.
 -- =============================================
 
-IF NOT EXISTS (
-    SELECT 1 FROM tbl_Users WHERE Username = 'admin_seed'
+DECLARE @AdminPasswordHash NVARCHAR(500) =
+    N'PASTE_YOUR_ADMIN_HASH_HERE';
+
+DECLARE @AdopterPasswordHash NVARCHAR(500) =
+    N'PASTE_YOUR_ADOPTER_HASH_HERE';
+
+IF @AdminPasswordHash NOT LIKE N'PBKDF2$SHA256$%'
+   OR @AdopterPasswordHash NOT LIKE N'PBKDF2$SHA256$%'
+BEGIN
+    THROW 50001,
+        'Replace both password hash placeholders with generated PBKDF2 hashes.',
+        1;
+END;
+
+-- Admin account: update if it already exists, otherwise insert.
+IF EXISTS (
+    SELECT 1 FROM dbo.tbl_Users
+    WHERE Username = 'admin_seed'
 )
 BEGIN
-    INSERT INTO tbl_Users
+    UPDATE dbo.tbl_Users
+    SET PasswordHash = @AdminPasswordHash
+    WHERE Username = 'admin_seed';
+END
+ELSE
+BEGIN
+    INSERT INTO dbo.tbl_Users
         (Username, Email, PasswordHash, Role)
     VALUES
         ('admin_seed', 'admin_seed@example.com',
-         'sample_hash_admin', 'Admin');
+         @AdminPasswordHash, 'Admin');
 END;
 
-IF NOT EXISTS (
-    SELECT 1 FROM tbl_Users WHERE Username = 'adopter_seed'
+-- Adopter account: update if it already exists, otherwise insert.
+IF EXISTS (
+    SELECT 1 FROM dbo.tbl_Users
+    WHERE Username = 'adopter_seed'
 )
 BEGIN
-    INSERT INTO tbl_Users
+    UPDATE dbo.tbl_Users
+    SET PasswordHash = @AdopterPasswordHash
+    WHERE Username = 'adopter_seed';
+END
+ELSE
+BEGIN
+    INSERT INTO dbo.tbl_Users
         (Username, Email, PasswordHash, Role)
     VALUES
         ('adopter_seed', 'adopter_seed@example.com',
-         'sample_hash_adopter', 'Adopter');
+         @AdopterPasswordHash, 'Adopter');
 END;
 
 -- =============================================
 -- 2. SAMPLE ADOPTER
 -- =============================================
 
-INSERT INTO tbl_Adopters
+INSERT INTO dbo.tbl_Adopters
     (UserID, FullName, Phone, Address, PreferredAnimal,
      PreferredSize, HomeType, HasYard, HasFencedYard,
      ActivityLevel, HasOtherPets, HasChildren, ExperienceLevel)
@@ -54,11 +84,11 @@ SELECT
     0,
     0,
     'Beginner'
-FROM tbl_Users AS u
+FROM dbo.tbl_Users AS u
 WHERE u.Username = 'adopter_seed'
 AND NOT EXISTS (
     SELECT 1
-    FROM tbl_Adopters AS ad
+    FROM dbo.tbl_Adopters AS ad
     WHERE ad.UserID = u.UserID
 );
 
@@ -67,11 +97,11 @@ AND NOT EXISTS (
 -- =============================================
 
 IF NOT EXISTS (
-    SELECT 1 FROM tbl_Animals
+    SELECT 1 FROM dbo.tbl_Animals
     WHERE Name = 'Buddy' AND Species = 'Dog'
 )
 BEGIN
-    INSERT INTO tbl_Animals
+    INSERT INTO dbo.tbl_Animals
         (Name, Species, Breed, Age, Gender, Size,
          ActivityLevel, Description, Status)
     VALUES
@@ -81,11 +111,11 @@ BEGIN
 END;
 
 IF NOT EXISTS (
-    SELECT 1 FROM tbl_Animals
+    SELECT 1 FROM dbo.tbl_Animals
     WHERE Name = 'Luna' AND Species = 'Cat'
 )
 BEGIN
-    INSERT INTO tbl_Animals
+    INSERT INTO dbo.tbl_Animals
         (Name, Species, Breed, Age, Gender, Size,
          ActivityLevel, Description, Status)
     VALUES
@@ -98,13 +128,13 @@ END;
 -- 4. DOG DETAILS
 -- =============================================
 
-INSERT INTO tbl_Dogs (AnimalID, TrainingStatus)
+INSERT INTO dbo.tbl_Dogs (AnimalID, TrainingStatus)
 SELECT AnimalID, 'Basic Training'
-FROM tbl_Animals AS a
+FROM dbo.tbl_Animals AS a
 WHERE a.Name = 'Buddy'
 AND a.Species = 'Dog'
 AND NOT EXISTS (
-    SELECT 1 FROM tbl_Dogs AS d
+    SELECT 1 FROM dbo.tbl_Dogs AS d
     WHERE d.AnimalID = a.AnimalID
 );
 
@@ -112,13 +142,13 @@ AND NOT EXISTS (
 -- 5. CAT DETAILS
 -- =============================================
 
-INSERT INTO tbl_Cats (AnimalID, Temperament, IndoorPreference)
+INSERT INTO dbo.tbl_Cats (AnimalID, Temperament, IndoorPreference)
 SELECT AnimalID, 'Gentle', 1
-FROM tbl_Animals AS a
+FROM dbo.tbl_Animals AS a
 WHERE a.Name = 'Luna'
 AND a.Species = 'Cat'
 AND NOT EXISTS (
-    SELECT 1 FROM tbl_Cats AS c
+    SELECT 1 FROM dbo.tbl_Cats AS c
     WHERE c.AnimalID = a.AnimalID
 );
 
@@ -126,7 +156,7 @@ AND NOT EXISTS (
 -- 6. SAMPLE ANIMAL REQUIREMENTS
 -- =============================================
 
-INSERT INTO tbl_AnimalRequirements
+INSERT INTO dbo.tbl_AnimalRequirements
     (AnimalID, RequiresFencedYard, GoodWithChildren,
      GoodWithOtherPets, MinimumExperience,
      RequirementNotes, RequirementsVerified)
@@ -134,15 +164,15 @@ SELECT
     AnimalID, 0, 1, 1, 'Beginner',
     'Friendly with children and other household pets.',
     1
-FROM tbl_Animals AS a
+FROM dbo.tbl_Animals AS a
 WHERE a.Name = 'Buddy'
 AND a.Species = 'Dog'
 AND NOT EXISTS (
-    SELECT 1 FROM tbl_AnimalRequirements AS r
+    SELECT 1 FROM dbo.tbl_AnimalRequirements AS r
     WHERE r.AnimalID = a.AnimalID
 );
 
-INSERT INTO tbl_AnimalRequirements
+INSERT INTO dbo.tbl_AnimalRequirements
     (AnimalID, RequiresFencedYard, GoodWithChildren,
      GoodWithOtherPets, MinimumExperience,
      RequirementNotes, RequirementsVerified)
@@ -150,11 +180,11 @@ SELECT
     AnimalID, 0, 1, 0, 'Beginner',
     'Best suited for a calm indoor home.',
     1
-FROM tbl_Animals AS a
+FROM dbo.tbl_Animals AS a
 WHERE a.Name = 'Luna'
 AND a.Species = 'Cat'
 AND NOT EXISTS (
-    SELECT 1 FROM tbl_AnimalRequirements AS r
+    SELECT 1 FROM dbo.tbl_AnimalRequirements AS r
     WHERE r.AnimalID = a.AnimalID
 );
 
@@ -162,7 +192,7 @@ AND NOT EXISTS (
 -- 7. SAMPLE MEDICAL RECORDS
 -- =============================================
 
-INSERT INTO tbl_MedicalRecords
+INSERT INTO dbo.tbl_MedicalRecords
     (AnimalID, RecordType, Description, RecordDate,
      NextDueDate, CreatedBy)
 SELECT
@@ -172,19 +202,19 @@ SELECT
     '2026-11-20',
     '2027-11-20',
     u.UserID
-FROM tbl_Animals AS a
-CROSS JOIN tbl_Users AS u
+FROM dbo.tbl_Animals AS a
+CROSS JOIN dbo.tbl_Users AS u
 WHERE a.Name = 'Buddy'
 AND a.Species = 'Dog'
 AND u.Username = 'admin_seed'
 AND NOT EXISTS (
-    SELECT 1 FROM tbl_MedicalRecords AS m
+    SELECT 1 FROM dbo.tbl_MedicalRecords AS m
     WHERE m.AnimalID = a.AnimalID
     AND m.RecordType = 'Vaccination'
     AND m.RecordDate = '2026-11-20'
 );
 
-INSERT INTO tbl_MedicalRecords
+INSERT INTO dbo.tbl_MedicalRecords
     (AnimalID, RecordType, Description, RecordDate,
      NextDueDate, CreatedBy)
 SELECT
@@ -194,13 +224,13 @@ SELECT
     '2026-11-21',
     NULL,
     u.UserID
-FROM tbl_Animals AS a
-CROSS JOIN tbl_Users AS u
+FROM dbo.tbl_Animals AS a
+CROSS JOIN dbo.tbl_Users AS u
 WHERE a.Name = 'Luna'
 AND a.Species = 'Cat'
 AND u.Username = 'admin_seed'
 AND NOT EXISTS (
-    SELECT 1 FROM tbl_MedicalRecords AS m
+    SELECT 1 FROM dbo.tbl_MedicalRecords AS m
     WHERE m.AnimalID = a.AnimalID
     AND m.RecordType = 'Checkup'
     AND m.RecordDate = '2026-11-21'
@@ -211,21 +241,21 @@ AND NOT EXISTS (
 -- Keep the application Submitted.
 -- =============================================
 
-INSERT INTO tbl_Applications
+INSERT INTO dbo.tbl_Applications
     (AnimalID, AdopterID, Status, AdopterMessage)
 SELECT
     a.AnimalID,
     ad.AdopterID,
     'Submitted',
     'I would love to provide Buddy with a safe and caring home.'
-FROM tbl_Animals AS a
-CROSS JOIN tbl_Adopters AS ad
+FROM dbo.tbl_Animals AS a
+CROSS JOIN dbo.tbl_Adopters AS ad
 WHERE a.Name = 'Buddy'
 AND a.Species = 'Dog'
 AND ad.FullName = 'Juan Dela Cruz'
 AND NOT EXISTS (
     SELECT 1
-    FROM tbl_Applications AS existing
+    FROM dbo.tbl_Applications AS existing
     WHERE existing.AnimalID = a.AnimalID
     AND existing.AdopterID = ad.AdopterID
 );
@@ -234,11 +264,10 @@ AND NOT EXISTS (
 -- 9. SAMPLE COMPATIBILITY SCORE
 -- Six required criteria and their exact weights.
 -- Sample total: 90 points.
--- This is illustrative seed data, not a live
--- calculation performed by CompatibilityScoringService.
+-- Illustrative seed data, not a live calculation.
 -- =============================================
 
-INSERT INTO tbl_ApplicationScores
+INSERT INTO dbo.tbl_ApplicationScores
     (ApplicationID, TotalScore, SafetyPassed,
      SafetyNotes, ScoreVersion)
 SELECT
@@ -247,10 +276,10 @@ SELECT
     1,
     'Sample score for database testing. Recalculate through the application service.',
     '1.0'
-FROM tbl_Applications AS app
-INNER JOIN tbl_Animals AS a
+FROM dbo.tbl_Applications AS app
+INNER JOIN dbo.tbl_Animals AS a
     ON app.AnimalID = a.AnimalID
-INNER JOIN tbl_Adopters AS ad
+INNER JOIN dbo.tbl_Adopters AS ad
     ON app.AdopterID = ad.AdopterID
 WHERE a.Name = 'Buddy'
 AND a.Species = 'Dog'
@@ -258,7 +287,7 @@ AND ad.FullName = 'Juan Dela Cruz'
 AND app.Status = 'Submitted'
 AND NOT EXISTS (
     SELECT 1
-    FROM tbl_ApplicationScores AS s
+    FROM dbo.tbl_ApplicationScores AS s
     WHERE s.ApplicationID = app.ApplicationID
 );
 
@@ -267,18 +296,16 @@ AND NOT EXISTS (
 -- Criterion names match CompatibilityScoringService.
 -- =============================================
 
--- Correct names from the previous seed version.
-
 UPDATE d
 SET CriterionName = 'Animal Size'
-FROM tbl_ApplicationScoreDetails AS d
-INNER JOIN tbl_ApplicationScores AS s
+FROM dbo.tbl_ApplicationScoreDetails AS d
+INNER JOIN dbo.tbl_ApplicationScores AS s
     ON d.ScoreID = s.ScoreID
-INNER JOIN tbl_Applications AS app
+INNER JOIN dbo.tbl_Applications AS app
     ON s.ApplicationID = app.ApplicationID
-INNER JOIN tbl_Animals AS a
+INNER JOIN dbo.tbl_Animals AS a
     ON app.AnimalID = a.AnimalID
-INNER JOIN tbl_Adopters AS ad
+INNER JOIN dbo.tbl_Adopters AS ad
     ON app.AdopterID = ad.AdopterID
 WHERE a.Name = 'Buddy'
 AND a.Species = 'Dog'
@@ -287,14 +314,14 @@ AND d.CriterionName = 'Size';
 
 UPDATE d
 SET CriterionName = 'Yard / Space'
-FROM tbl_ApplicationScoreDetails AS d
-INNER JOIN tbl_ApplicationScores AS s
+FROM dbo.tbl_ApplicationScoreDetails AS d
+INNER JOIN dbo.tbl_ApplicationScores AS s
     ON d.ScoreID = s.ScoreID
-INNER JOIN tbl_Applications AS app
+INNER JOIN dbo.tbl_Applications AS app
     ON s.ApplicationID = app.ApplicationID
-INNER JOIN tbl_Animals AS a
+INNER JOIN dbo.tbl_Animals AS a
     ON app.AnimalID = a.AnimalID
-INNER JOIN tbl_Adopters AS ad
+INNER JOIN dbo.tbl_Adopters AS ad
     ON app.AdopterID = ad.AdopterID
 WHERE a.Name = 'Buddy'
 AND a.Species = 'Dog'
@@ -303,7 +330,7 @@ AND d.CriterionName = 'Yard/Space';
 
 -- Insert any missing sample score details.
 
-INSERT INTO tbl_ApplicationScoreDetails
+INSERT INTO dbo.tbl_ApplicationScoreDetails
     (ScoreID, CriterionName, Weight, MatchFactor, EarnedPoints)
 SELECT
     s.ScoreID,
@@ -311,12 +338,12 @@ SELECT
     criteria.Weight,
     criteria.MatchFactor,
     criteria.EarnedPoints
-FROM tbl_ApplicationScores AS s
-INNER JOIN tbl_Applications AS app
+FROM dbo.tbl_ApplicationScores AS s
+INNER JOIN dbo.tbl_Applications AS app
     ON s.ApplicationID = app.ApplicationID
-INNER JOIN tbl_Animals AS a
+INNER JOIN dbo.tbl_Animals AS a
     ON app.AnimalID = a.AnimalID
-INNER JOIN tbl_Adopters AS ad
+INNER JOIN dbo.tbl_Adopters AS ad
     ON app.AdopterID = ad.AdopterID
 CROSS JOIN (
     SELECT
@@ -346,7 +373,7 @@ AND ad.FullName = 'Juan Dela Cruz'
 AND app.Status = 'Submitted'
 AND NOT EXISTS (
     SELECT 1
-    FROM tbl_ApplicationScoreDetails AS existing
+    FROM dbo.tbl_ApplicationScoreDetails AS existing
     WHERE existing.ScoreID = s.ScoreID
     AND existing.CriterionName = criteria.CriterionName
 );
@@ -356,20 +383,20 @@ AND NOT EXISTS (
 -- =============================================
 
 SELECT UserID, Username, Role
-FROM tbl_Users
+FROM dbo.tbl_Users
 WHERE Username IN ('admin_seed', 'adopter_seed');
 
 SELECT *
-FROM tbl_Adopters;
+FROM dbo.tbl_Adopters;
 
 SELECT AnimalID, Name, Species, Status
-FROM tbl_Animals;
+FROM dbo.tbl_Animals;
 
 SELECT *
-FROM tbl_AnimalRequirements;
+FROM dbo.tbl_AnimalRequirements;
 
 SELECT *
-FROM tbl_MedicalRecords;
+FROM dbo.tbl_MedicalRecords;
 
 SELECT
     app.ApplicationID,
@@ -377,10 +404,10 @@ SELECT
     a.Name AS AnimalName,
     app.Status,
     app.SubmittedAt
-FROM tbl_Applications AS app
-INNER JOIN tbl_Adopters AS ad
+FROM dbo.tbl_Applications AS app
+INNER JOIN dbo.tbl_Adopters AS ad
     ON app.AdopterID = ad.AdopterID
-INNER JOIN tbl_Animals AS a
+INNER JOIN dbo.tbl_Animals AS a
     ON app.AnimalID = a.AnimalID;
 
 SELECT
@@ -390,14 +417,14 @@ SELECT
     d.Weight,
     d.MatchFactor,
     d.EarnedPoints
-FROM tbl_ApplicationScores AS s
-INNER JOIN tbl_Applications AS app
+FROM dbo.tbl_ApplicationScores AS s
+INNER JOIN dbo.tbl_Applications AS app
     ON s.ApplicationID = app.ApplicationID
-INNER JOIN tbl_Animals AS a
+INNER JOIN dbo.tbl_Animals AS a
     ON app.AnimalID = a.AnimalID
-INNER JOIN tbl_Adopters AS ad
+INNER JOIN dbo.tbl_Adopters AS ad
     ON app.AdopterID = ad.AdopterID
-INNER JOIN tbl_ApplicationScoreDetails AS d
+INNER JOIN dbo.tbl_ApplicationScoreDetails AS d
     ON s.ScoreID = d.ScoreID
 WHERE a.Name = 'Buddy'
 AND ad.FullName = 'Juan Dela Cruz';
