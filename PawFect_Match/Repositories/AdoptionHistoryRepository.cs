@@ -1,5 +1,6 @@
 ﻿
 using System;
+using System.Collections.Generic;
 using System.Data;
 using System.Data.SqlClient;
 using PawFect_Match.Data;
@@ -9,7 +10,6 @@ namespace PawFect_Match.Repositories
 {
     public class AdoptionHistoryRepository
     {
-        // Save adoption history using an existing transaction.
         public int AddAdoptionHistory(
             AdoptionHistory history,
             SqlConnection connection,
@@ -28,10 +28,7 @@ namespace PawFect_Match.Repositories
                 throw new ArgumentException("Invalid application ID.");
 
             if (history.Notes != null && history.Notes.Length > 1000)
-            {
-                throw new ArgumentException(
-                    "Adoption notes cannot exceed 1000 characters.");
-            }
+                throw new ArgumentException("Adoption notes cannot exceed 1000 characters.");
 
             if (connection.State != ConnectionState.Open ||
                 transaction.Connection != connection)
@@ -63,24 +60,19 @@ namespace PawFect_Match.Repositories
                     "@Notes", SqlDbType.NVarChar, 1000).Value =
                     history.Notes ?? "";
 
-                int adoptionID =
-                    Convert.ToInt32(command.ExecuteScalar());
+                int adoptionID = Convert.ToInt32(command.ExecuteScalar());
 
                 history.AdoptionID = adoptionID;
-
                 return adoptionID;
             }
         }
 
-        // Retrieve adoption history using an application ID.
-        public AdoptionHistory GetHistoryByApplicationID(
-            int applicationID)
+        public AdoptionHistory GetHistoryByApplicationID(int applicationID)
         {
             if (applicationID <= 0)
                 throw new ArgumentException("Invalid application ID.");
 
-            using (SqlConnection connection =
-                DatabaseConnection.GetConnection())
+            using (SqlConnection connection = DatabaseConnection.GetConnection())
             {
                 connection.Open();
 
@@ -89,29 +81,20 @@ namespace PawFect_Match.Repositories
                     FROM tbl_AdoptionHistory
                     WHERE ApplicationID = @ApplicationID";
 
-                using (SqlCommand command =
-                    new SqlCommand(query, connection))
+                using (SqlCommand command = new SqlCommand(query, connection))
                 {
                     command.Parameters.Add(
-                        "@ApplicationID", SqlDbType.Int).Value =
-                        applicationID;
+                        "@ApplicationID", SqlDbType.Int).Value = applicationID;
 
-                    using (SqlDataReader reader =
-                        command.ExecuteReader())
+                    using (SqlDataReader reader = command.ExecuteReader())
                     {
                         if (reader.Read())
                         {
                             return new AdoptionHistory
                             {
-                                AdoptionID = Convert.ToInt32(
-                                    reader["AdoptionID"]),
-
-                                ApplicationID = Convert.ToInt32(
-                                    reader["ApplicationID"]),
-
-                                AdoptionDate = Convert.ToDateTime(
-                                    reader["AdoptionDate"]),
-
+                                AdoptionID = Convert.ToInt32(reader["AdoptionID"]),
+                                ApplicationID = Convert.ToInt32(reader["ApplicationID"]),
+                                AdoptionDate = Convert.ToDateTime(reader["AdoptionDate"]),
                                 Notes = reader["Notes"] == DBNull.Value
                                     ? ""
                                     : reader["Notes"].ToString()
@@ -122,6 +105,77 @@ namespace PawFect_Match.Repositories
             }
 
             return null;
+        }
+
+        // Retrieve all completed adoptions for the admin history screen.
+        public List<AdoptionHistory> GetAllAdoptionHistory()
+        {
+            List<AdoptionHistory> historyList =
+                new List<AdoptionHistory>();
+
+            using (SqlConnection connection = DatabaseConnection.GetConnection())
+            {
+                string query = @"
+                    SELECT
+                        h.AdoptionID,
+                        h.ApplicationID,
+                        h.AdoptionDate,
+                        h.Notes,
+                        a.Name AS AnimalName,
+                        a.Species,
+                        ad.FullName AS AdopterName,
+                        app.SubmittedAt,
+                        app.ReviewedAt,
+                        app.ReviewNotes
+                    FROM tbl_AdoptionHistory h
+                    INNER JOIN tbl_Applications app
+                        ON h.ApplicationID = app.ApplicationID
+                    INNER JOIN tbl_Animals a
+                        ON app.AnimalID = a.AnimalID
+                    INNER JOIN tbl_Adopters ad
+                        ON app.AdopterID = ad.AdopterID
+                    ORDER BY h.AdoptionDate DESC, h.AdoptionID DESC";
+
+                using (SqlCommand command = new SqlCommand(query, connection))
+                {
+                    connection.Open();
+
+                    using (SqlDataReader reader = command.ExecuteReader())
+                    {
+                        while (reader.Read())
+                        {
+                            historyList.Add(new AdoptionHistory
+                            {
+                                AdoptionID = Convert.ToInt32(reader["AdoptionID"]),
+                                ApplicationID = Convert.ToInt32(reader["ApplicationID"]),
+                                AdoptionDate = Convert.ToDateTime(reader["AdoptionDate"]),
+
+                                Notes = reader["Notes"] == DBNull.Value
+                                    ? ""
+                                    : reader["Notes"].ToString(),
+
+                                AnimalName = reader["AnimalName"].ToString(),
+                                Species = reader["Species"].ToString(),
+                                AdopterName = reader["AdopterName"].ToString(),
+
+                                SubmittedAt = reader["SubmittedAt"] == DBNull.Value
+                                    ? (DateTime?)null
+                                    : Convert.ToDateTime(reader["SubmittedAt"]),
+
+                                ReviewedAt = reader["ReviewedAt"] == DBNull.Value
+                                    ? (DateTime?)null
+                                    : Convert.ToDateTime(reader["ReviewedAt"]),
+
+                                ReviewNotes = reader["ReviewNotes"] == DBNull.Value
+                                    ? ""
+                                    : reader["ReviewNotes"].ToString()
+                            });
+                        }
+                    }
+                }
+            }
+
+            return historyList;
         }
     }
 }

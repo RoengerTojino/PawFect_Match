@@ -59,6 +59,7 @@ namespace PawFect_Match.Repositories
             }
         }
 
+        // Supports login using either username or email.
         public UserAccount GetUserByUsername(string username)
         {
             using (SqlConnection connection =
@@ -68,14 +69,15 @@ namespace PawFect_Match.Repositories
                     SELECT UserID, Username, Email, PasswordHash,
                            Role, IsActive, CreatedAt
                     FROM tbl_Users
-                    WHERE Username = @Username";
+                    WHERE Username = @Login
+                       OR Email = @Login";
 
                 using (SqlCommand command =
                     new SqlCommand(query, connection))
                 {
                     command.Parameters.Add(
-                        "@Username", SqlDbType.NVarChar, 50).Value =
-                        username;
+                        "@Login", SqlDbType.NVarChar, 254).Value =
+                        username.Trim();
 
                     connection.Open();
 

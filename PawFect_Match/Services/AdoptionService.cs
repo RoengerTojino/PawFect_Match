@@ -1,4 +1,5 @@
-﻿
+﻿using System.Collections.Generic;
+
 using System;
 using System.Data;
 using System.Data.SqlClient;
@@ -21,6 +22,16 @@ namespace PawFect_Match.Services
             _animalRepository = new AnimalRepository();
             _historyRepository = new AdoptionHistoryRepository();
         }
+
+
+        // Retrieve completed adoption history for administrators.
+        public List<AdoptionHistory> GetAllAdoptionHistory()
+        {
+            _authorizationService.RequireAdmin();
+
+            return _historyRepository.GetAllAdoptionHistory();
+        }
+
 
         // Complete an approved adoption.
         public AdoptionHistory CompleteAdoption(

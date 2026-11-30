@@ -84,6 +84,87 @@ namespace PawFect_Match.Repositories
             return records;
         }
 
+        // Update an existing medical record.
+        public bool UpdateMedicalRecord(MedicalRecord record)
+        {
+            if (record == null)
+                throw new ArgumentNullException(nameof(record));
+
+            if (record.MedicalRecordID <= 0)
+                throw new ArgumentException("Invalid medical record ID.");
+
+            using (SqlConnection connection =
+                DatabaseConnection.GetConnection())
+            {
+                string query = @"
+            UPDATE tbl_MedicalRecords
+            SET RecordType = @RecordType,
+                Description = @Description,
+                RecordDate = @RecordDate,
+                NextDueDate = @NextDueDate
+            WHERE MedicalRecordID = @MedicalRecordID
+            AND IsArchived = 0";
+
+                using (SqlCommand command =
+                    new SqlCommand(query, connection))
+                {
+                    command.Parameters.Add(
+                        "@RecordType", SqlDbType.NVarChar, 40).Value =
+                        record.RecordType.Trim();
+
+                    command.Parameters.Add(
+                        "@Description", SqlDbType.NVarChar, 1000).Value =
+                        record.Description.Trim();
+
+                    command.Parameters.Add(
+                        "@RecordDate", SqlDbType.Date).Value =
+                        record.RecordDate.Date;
+
+                    command.Parameters.Add(
+                        "@NextDueDate", SqlDbType.Date).Value =
+                        record.NextDueDate.HasValue
+                        ? (object)record.NextDueDate.Value.Date
+                        : DBNull.Value;
+
+                    command.Parameters.Add(
+                        "@MedicalRecordID", SqlDbType.Int).Value =
+                        record.MedicalRecordID;
+
+                    connection.Open();
+
+                    return command.ExecuteNonQuery() > 0;
+                }
+            }
+        }
+
+        // Archive a medical record.
+        public bool ArchiveMedicalRecord(int recordID)
+        {
+            if (recordID <= 0)
+                throw new ArgumentException("Invalid medical record ID.");
+
+            using (SqlConnection connection =
+                DatabaseConnection.GetConnection())
+            {
+                string query = @"
+            UPDATE tbl_MedicalRecords
+            SET IsArchived = 1
+            WHERE MedicalRecordID = @RecordID
+            AND IsArchived = 0";
+
+                using (SqlCommand command =
+                    new SqlCommand(query, connection))
+                {
+                    command.Parameters.Add(
+                        "@RecordID", SqlDbType.Int).Value = recordID;
+
+                    connection.Open();
+
+                    return command.ExecuteNonQuery() > 0;
+                }
+            }
+        }
+
         // Add a new medical record.
         public int AddMedicalRecord(MedicalRecord record)
         {

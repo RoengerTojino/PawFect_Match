@@ -17,12 +17,17 @@ namespace PawFect_Match.Models
         public DateTime? ReviewedAt { get; set; }
         public string ReviewNotes { get; set; }
 
+        public string AdopterName { get; set; }
+        public string AnimalName { get; set; }
+
         public AdoptionApplication()
         {
             SubmittedAt = DateTime.Now;
             Status = ApplicationStatus.Submitted;
             AdopterMessage = "";
             ReviewNotes = "";
+            AdopterName = "";
+            AnimalName = "";
         }
     }
 }

@@ -11,7 +11,7 @@ namespace PawFect_Match.Repositories
     public class AnimalRepository
     {
         // Retrieve all available animals.
-        public List<Animal> GetAvailableAnimals()
+        public List<Animal> GetAllAnimals()
         {
             List<Animal> animals = new List<Animal>();
 
@@ -19,18 +19,16 @@ namespace PawFect_Match.Repositories
                 DatabaseConnection.GetConnection())
             {
                 string query = @"
-                    SELECT a.AnimalID, a.Name, a.Species, a.Breed,
-                           a.Age, a.Gender, a.Size, a.ActivityLevel,
-                           a.Description, a.PhotoPath, a.Status,
-                           a.CreatedAt, a.IsArchived,
-                           d.TrainingStatus,
-                           c.Temperament, c.IndoorPreference
-                    FROM tbl_Animals a
-                    LEFT JOIN tbl_Dogs d ON a.AnimalID = d.AnimalID
-                    LEFT JOIN tbl_Cats c ON a.AnimalID = c.AnimalID
-                    WHERE a.Status = 'Available'
-                    AND a.IsArchived = 0
-                    ORDER BY a.CreatedAt DESC";
+            SELECT a.AnimalID, a.Name, a.Species, a.Breed,
+                   a.Age, a.Gender, a.Size, a.ActivityLevel,
+                   a.Description, a.PhotoPath, a.Status,
+                   a.CreatedAt, a.IsArchived,
+                   d.TrainingStatus,
+                   c.Temperament, c.IndoorPreference
+            FROM tbl_Animals a
+            LEFT JOIN tbl_Dogs d ON a.AnimalID = d.AnimalID
+            LEFT JOIN tbl_Cats c ON a.AnimalID = c.AnimalID
+            ORDER BY a.CreatedAt DESC";
 
                 using (SqlCommand command =
                     new SqlCommand(query, connection))
@@ -52,6 +50,88 @@ namespace PawFect_Match.Repositories
 
             return animals;
         }
+
+        public Animal GetAnimalByIDForManagement(int animalID)
+        {
+            if (animalID <= 0)
+                throw new ArgumentException("Invalid animal ID.");
+
+            using (SqlConnection connection =
+                DatabaseConnection.GetConnection())
+            {
+                string query = @"
+            SELECT a.AnimalID, a.Name, a.Species, a.Breed,
+                   a.Age, a.Gender, a.Size, a.ActivityLevel,
+                   a.Description, a.PhotoPath, a.Status,
+                   a.CreatedAt, a.IsArchived,
+                   d.TrainingStatus,
+                   c.Temperament, c.IndoorPreference
+            FROM tbl_Animals a
+            LEFT JOIN tbl_Dogs d ON a.AnimalID = d.AnimalID
+            LEFT JOIN tbl_Cats c ON a.AnimalID = c.AnimalID
+            WHERE a.AnimalID = @AnimalID";
+
+                using (SqlCommand command =
+                    new SqlCommand(query, connection))
+                {
+                    command.Parameters.Add(
+                        "@AnimalID", SqlDbType.Int).Value = animalID;
+
+                    connection.Open();
+
+                    using (SqlDataReader reader = command.ExecuteReader())
+                    {
+                        if (reader.Read())
+                            return CreateAnimalFromReader(reader);
+                    }
+                }
+            }
+
+            return null;
+        }
+
+        public List<Animal> GetAvailableAnimals()
+        {
+            List<Animal> animals = new List<Animal>();
+
+            using (SqlConnection connection =
+                DatabaseConnection.GetConnection())
+            {
+                string query = @"
+            SELECT a.AnimalID, a.Name, a.Species, a.Breed,
+                   a.Age, a.Gender, a.Size, a.ActivityLevel,
+                   a.Description, a.PhotoPath, a.Status,
+                   a.CreatedAt, a.IsArchived,
+                   d.TrainingStatus,
+                   c.Temperament, c.IndoorPreference
+            FROM tbl_Animals a
+            LEFT JOIN tbl_Dogs d ON a.AnimalID = d.AnimalID
+            LEFT JOIN tbl_Cats c ON a.AnimalID = c.AnimalID
+            WHERE a.Status = 'Available'
+            AND a.IsArchived = 0
+            ORDER BY a.CreatedAt DESC";
+
+                using (SqlCommand command =
+                    new SqlCommand(query, connection))
+                {
+                    connection.Open();
+
+                    using (SqlDataReader reader = command.ExecuteReader())
+                    {
+                        while (reader.Read())
+                        {
+                            Animal animal = CreateAnimalFromReader(reader);
+
+                            if (animal != null)
+                                animals.Add(animal);
+                        }
+                    }
+                }
+            }
+
+            return animals;
+        }
+
 
         // Retrieve one animal using its ID.
         public Animal GetAnimalByID(int animalID)
