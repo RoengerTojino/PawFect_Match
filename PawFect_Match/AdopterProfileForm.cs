@@ -50,10 +50,10 @@ namespace PawFect_Match
                 return;
             }
 
-            if (string.IsNullOrWhiteSpace(textBox3.Text))
+            if (string.IsNullOrWhiteSpace(txtAddress.Text))
             {
                 MessageBox.Show("Please enter your address.");
-                textBox3.Focus();
+                txtAddress.Focus();
                 return;
             }
 
@@ -64,7 +64,7 @@ namespace PawFect_Match
 
         private void textBox1_TextChanged(object sender, EventArgs e)
         {
-            txtOtherPetDetails.Visible = chkHasOtherPets.Checked;
+            lblOtherPets.Visible = chkHasOtherPets.Checked;
 
         }
         private void chkHasChildren_CheckedChanged(object sender, EventArgs e)
@@ -80,7 +80,7 @@ namespace PawFect_Match
 
         private void chkHasOtherPets_CheckedChanged(object sender, EventArgs e)
         {
-            txtOtherPetDetails.Visible = chkHasOtherPets.Checked;
+            lblOtherPets.Visible = chkHasOtherPets.Checked;
             textBox4.Visible = chkHasOtherPets.Checked;
 
 
@@ -89,7 +89,7 @@ namespace PawFect_Match
         private void chkHasChildren_CheckedChanged_1(object sender, EventArgs e)
         {
             cmbChildrenAgeGroup.Visible = chkHasChildren.Checked;
-            comboBox4.Visible = chkHasChildren.Checked;
+            cmbChildrenAge.Visible = chkHasChildren.Checked;
 
 
         }

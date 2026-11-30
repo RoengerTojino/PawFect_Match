@@ -28,37 +28,42 @@
         /// </summary>
         private void InitializeComponent()
         {
-            label1 = new Label();
+            lblApplication = new Label();
             lblSelectedAnimal = new Label();
             lblAdopterProfileSummary = new Label();
-            label2 = new Label();
+            lblCompatibility = new Label();
             txtSelectedAnimal = new TextBox();
             txtAdopterProfileSummary = new TextBox();
-            textBox1 = new TextBox();
+            txtCompatibility = new TextBox();
             lblAdditionalMessage = new Label();
-            textBox2 = new TextBox();
-            checkBox1 = new CheckBox();
+            txtAdditionalMessage = new TextBox();
+            chkInformation = new CheckBox();
             btnSubmitApplication = new Button();
             btnCancel = new Button();
+            lblPawfectMatch = new Label();
+            picLogo = new PictureBox();
+            ((System.ComponentModel.ISupportInitialize)picLogo).BeginInit();
             SuspendLayout();
             // 
-            // label1
+            // lblApplication
             // 
-            label1.AutoSize = true;
-            label1.Font = new Font("Segoe UI", 18F, FontStyle.Bold, GraphicsUnit.Point, 0);
-            label1.Location = new Point(12, 9);
-            label1.Name = "label1";
-            label1.Size = new Size(311, 48);
-            label1.TabIndex = 0;
-            label1.Text = "Application Form";
+            lblApplication.AutoSize = true;
+            lblApplication.Font = new Font("Segoe UI", 18F, FontStyle.Bold, GraphicsUnit.Point, 0);
+            lblApplication.Location = new Point(11, 24);
+            lblApplication.Margin = new Padding(2, 0, 2, 0);
+            lblApplication.Name = "lblApplication";
+            lblApplication.Size = new Size(263, 41);
+            lblApplication.TabIndex = 0;
+            lblApplication.Text = "Application Form";
             // 
             // lblSelectedAnimal
             // 
             lblSelectedAnimal.AutoSize = true;
             lblSelectedAnimal.Font = new Font("Segoe UI", 14F, FontStyle.Bold, GraphicsUnit.Point, 0);
-            lblSelectedAnimal.Location = new Point(12, 90);
+            lblSelectedAnimal.Location = new Point(11, 89);
+            lblSelectedAnimal.Margin = new Padding(2, 0, 2, 0);
             lblSelectedAnimal.Name = "lblSelectedAnimal";
-            lblSelectedAnimal.Size = new Size(229, 38);
+            lblSelectedAnimal.Size = new Size(197, 32);
             lblSelectedAnimal.TabIndex = 1;
             lblSelectedAnimal.Text = "Selected Animal";
             // 
@@ -66,85 +71,94 @@
             // 
             lblAdopterProfileSummary.AutoSize = true;
             lblAdopterProfileSummary.Font = new Font("Segoe UI", 13F, FontStyle.Bold, GraphicsUnit.Point, 0);
-            lblAdopterProfileSummary.Location = new Point(12, 222);
+            lblAdopterProfileSummary.Location = new Point(11, 195);
+            lblAdopterProfileSummary.Margin = new Padding(2, 0, 2, 0);
             lblAdopterProfileSummary.Name = "lblAdopterProfileSummary";
-            lblAdopterProfileSummary.Size = new Size(327, 36);
+            lblAdopterProfileSummary.Size = new Size(278, 30);
             lblAdopterProfileSummary.TabIndex = 2;
             lblAdopterProfileSummary.Text = "Adopter Profile Summary";
             // 
-            // label2
+            // lblCompatibility
             // 
-            label2.AutoSize = true;
-            label2.Font = new Font("Segoe UI", 13F, FontStyle.Bold, GraphicsUnit.Point, 0);
-            label2.Location = new Point(19, 387);
-            label2.Name = "label2";
-            label2.Size = new Size(304, 36);
-            label2.TabIndex = 3;
-            label2.Text = "Compatibility Summary";
+            lblCompatibility.AutoSize = true;
+            lblCompatibility.Font = new Font("Segoe UI", 13F, FontStyle.Bold, GraphicsUnit.Point, 0);
+            lblCompatibility.Location = new Point(16, 327);
+            lblCompatibility.Margin = new Padding(2, 0, 2, 0);
+            lblCompatibility.Name = "lblCompatibility";
+            lblCompatibility.Size = new Size(259, 30);
+            lblCompatibility.TabIndex = 3;
+            lblCompatibility.Text = "Compatibility Summary";
             // 
             // txtSelectedAnimal
             // 
-            txtSelectedAnimal.Location = new Point(12, 143);
+            txtSelectedAnimal.Location = new Point(11, 131);
+            txtSelectedAnimal.Margin = new Padding(2);
             txtSelectedAnimal.Multiline = true;
             txtSelectedAnimal.Name = "txtSelectedAnimal";
             txtSelectedAnimal.ReadOnly = true;
-            txtSelectedAnimal.Size = new Size(600, 50);
+            txtSelectedAnimal.Size = new Size(481, 41);
             txtSelectedAnimal.TabIndex = 4;
             // 
             // txtAdopterProfileSummary
             // 
-            txtAdopterProfileSummary.Location = new Point(21, 272);
+            txtAdopterProfileSummary.Location = new Point(18, 235);
+            txtAdopterProfileSummary.Margin = new Padding(2);
             txtAdopterProfileSummary.Multiline = true;
             txtAdopterProfileSummary.Name = "txtAdopterProfileSummary";
             txtAdopterProfileSummary.ReadOnly = true;
-            txtAdopterProfileSummary.Size = new Size(600, 80);
+            txtAdopterProfileSummary.Size = new Size(481, 65);
             txtAdopterProfileSummary.TabIndex = 5;
             // 
-            // textBox1
+            // txtCompatibility
             // 
-            textBox1.Location = new Point(21, 441);
-            textBox1.Multiline = true;
-            textBox1.Name = "textBox1";
-            textBox1.ReadOnly = true;
-            textBox1.Size = new Size(600, 80);
-            textBox1.TabIndex = 6;
+            txtCompatibility.Location = new Point(18, 370);
+            txtCompatibility.Margin = new Padding(2);
+            txtCompatibility.Multiline = true;
+            txtCompatibility.Name = "txtCompatibility";
+            txtCompatibility.ReadOnly = true;
+            txtCompatibility.Size = new Size(481, 65);
+            txtCompatibility.TabIndex = 6;
             // 
             // lblAdditionalMessage
             // 
             lblAdditionalMessage.AutoSize = true;
             lblAdditionalMessage.Font = new Font("Segoe UI", 13F, FontStyle.Bold, GraphicsUnit.Point, 0);
-            lblAdditionalMessage.Location = new Point(21, 552);
+            lblAdditionalMessage.Location = new Point(18, 459);
+            lblAdditionalMessage.Margin = new Padding(2, 0, 2, 0);
             lblAdditionalMessage.Name = "lblAdditionalMessage";
-            lblAdditionalMessage.Size = new Size(254, 36);
+            lblAdditionalMessage.Size = new Size(218, 30);
             lblAdditionalMessage.TabIndex = 7;
             lblAdditionalMessage.Text = "Additional Message";
             // 
-            // textBox2
+            // txtAdditionalMessage
             // 
-            textBox2.Location = new Point(21, 617);
-            textBox2.Multiline = true;
-            textBox2.Name = "textBox2";
-            textBox2.Size = new Size(600, 100);
-            textBox2.TabIndex = 8;
+            txtAdditionalMessage.Location = new Point(18, 511);
+            txtAdditionalMessage.Margin = new Padding(2);
+            txtAdditionalMessage.Multiline = true;
+            txtAdditionalMessage.Name = "txtAdditionalMessage";
+            txtAdditionalMessage.Size = new Size(481, 81);
+            txtAdditionalMessage.TabIndex = 8;
             // 
-            // checkBox1
+            // chkInformation
             // 
-            checkBox1.AutoSize = true;
-            checkBox1.Location = new Point(21, 754);
-            checkBox1.Name = "checkBox1";
-            checkBox1.Size = new Size(420, 29);
-            checkBox1.TabIndex = 9;
-            checkBox1.Text = "I confirm that the information is true and correct";
-            checkBox1.UseVisualStyleBackColor = true;
+            chkInformation.AutoSize = true;
+            chkInformation.Location = new Point(18, 620);
+            chkInformation.Margin = new Padding(2);
+            chkInformation.Name = "chkInformation";
+            chkInformation.Size = new Size(350, 24);
+            chkInformation.TabIndex = 9;
+            chkInformation.Text = "I confirm that the information is true and correct";
+            chkInformation.UseVisualStyleBackColor = true;
             // 
             // btnSubmitApplication
             // 
             btnSubmitApplication.BackColor = Color.LightGreen;
             btnSubmitApplication.FlatStyle = FlatStyle.Flat;
             btnSubmitApplication.ForeColor = Color.Black;
-            btnSubmitApplication.Location = new Point(19, 830);
+            btnSubmitApplication.Location = new Point(16, 681);
+            btnSubmitApplication.Margin = new Padding(2);
             btnSubmitApplication.Name = "btnSubmitApplication";
-            btnSubmitApplication.Size = new Size(112, 34);
+            btnSubmitApplication.Size = new Size(90, 27);
             btnSubmitApplication.TabIndex = 10;
             btnSubmitApplication.Text = "Submit Application";
             btnSubmitApplication.UseVisualStyleBackColor = false;
@@ -153,49 +167,77 @@
             // 
             btnCancel.BackColor = Color.LightGray;
             btnCancel.FlatStyle = FlatStyle.Flat;
-            btnCancel.Location = new Point(182, 830);
+            btnCancel.Location = new Point(147, 681);
+            btnCancel.Margin = new Padding(2);
             btnCancel.Name = "btnCancel";
-            btnCancel.Size = new Size(112, 34);
+            btnCancel.Size = new Size(90, 27);
             btnCancel.TabIndex = 11;
             btnCancel.Text = "Cancel";
             btnCancel.UseVisualStyleBackColor = false;
             // 
+            // lblPawfectMatch
+            // 
+            lblPawfectMatch.AutoSize = true;
+            lblPawfectMatch.Location = new Point(624, 41);
+            lblPawfectMatch.Name = "lblPawfectMatch";
+            lblPawfectMatch.Size = new Size(105, 20);
+            lblPawfectMatch.TabIndex = 12;
+            lblPawfectMatch.Text = "Pawfect Match";
+            // 
+            // picLogo
+            // 
+            picLogo.Image = Properties.Resources.Pawfect_Match_Adoption_Logo;
+            picLogo.Location = new Point(578, 89);
+            picLogo.Name = "picLogo";
+            picLogo.Size = new Size(218, 211);
+            picLogo.SizeMode = PictureBoxSizeMode.Zoom;
+            picLogo.TabIndex = 13;
+            picLogo.TabStop = false;
+            // 
             // ApplicationForm
             // 
-            AutoScaleDimensions = new SizeF(10F, 25F);
+            AutoScaleDimensions = new SizeF(8F, 20F);
             AutoScaleMode = AutoScaleMode.Font;
-            ClientSize = new Size(1078, 944);
+            BackColor = SystemColors.ControlLightLight;
+            ClientSize = new Size(862, 819);
+            Controls.Add(picLogo);
+            Controls.Add(lblPawfectMatch);
             Controls.Add(btnCancel);
             Controls.Add(btnSubmitApplication);
-            Controls.Add(checkBox1);
-            Controls.Add(textBox2);
+            Controls.Add(chkInformation);
+            Controls.Add(txtAdditionalMessage);
             Controls.Add(lblAdditionalMessage);
-            Controls.Add(textBox1);
+            Controls.Add(txtCompatibility);
             Controls.Add(txtAdopterProfileSummary);
             Controls.Add(txtSelectedAnimal);
-            Controls.Add(label2);
+            Controls.Add(lblCompatibility);
             Controls.Add(lblAdopterProfileSummary);
             Controls.Add(lblSelectedAnimal);
-            Controls.Add(label1);
+            Controls.Add(lblApplication);
+            Margin = new Padding(2);
             Name = "ApplicationForm";
             Text = "Application Form";
+            ((System.ComponentModel.ISupportInitialize)picLogo).EndInit();
             ResumeLayout(false);
             PerformLayout();
         }
 
         #endregion
 
-        private Label label1;
+        private Label lblApplication;
         private Label lblSelectedAnimal;
         private Label lblAdopterProfileSummary;
+        private Label lblCompatibility;
         private Label label2;
         private TextBox txtAdopterProfileSummary;
-        private TextBox textBox1;
+        private TextBox txtCompatibility;
         private Label lblAdditionalMessage;
-        private TextBox textBox2;
+        private TextBox txtAdditionalMessage;
         private TextBox txtSelectedAnimal;
-        private CheckBox checkBox1;
+        private CheckBox chkInformation;
         private Button btnSubmitApplication;
         private Button btnCancel;
+        private Label lblPawfectMatch;
+        private PictureBox picLogo;
     }
 }

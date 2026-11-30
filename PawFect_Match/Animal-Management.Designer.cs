@@ -29,6 +29,7 @@
         private void InitializeComponent()
         {
             pnlSidebar = new Panel();
+            picLogo = new PictureBox();
             bntLogOut = new Button();
             bntHistory = new Button();
             bntApplications = new Button();
@@ -87,14 +88,13 @@
             lblIndoor = new Label();
             lblCat = new Label();
             cmbTemperement = new ComboBox();
-            picLogo = new PictureBox();
             picLuna = new PictureBox();
             pnlSidebar.SuspendLayout();
+            ((System.ComponentModel.ISupportInitialize)picLogo).BeginInit();
             ((System.ComponentModel.ISupportInitialize)dgvAnimals).BeginInit();
             ((System.ComponentModel.ISupportInitialize)numAge).BeginInit();
             pnlDogFields.SuspendLayout();
             pnlCatsField.SuspendLayout();
-            ((System.ComponentModel.ISupportInitialize)picLogo).BeginInit();
             ((System.ComponentModel.ISupportInitialize)picLuna).BeginInit();
             SuspendLayout();
             // 
@@ -115,59 +115,83 @@
             pnlSidebar.Size = new Size(188, 730);
             pnlSidebar.TabIndex = 0;
             // 
+            // picLogo
+            // 
+            picLogo.Image = Properties.Resources.Pawfect_Match_Adoption_Logo;
+            picLogo.Location = new Point(26, 5);
+            picLogo.Name = "picLogo";
+            picLogo.Size = new Size(125, 62);
+            picLogo.SizeMode = PictureBoxSizeMode.Zoom;
+            picLogo.TabIndex = 8;
+            picLogo.TabStop = false;
+            // 
             // bntLogOut
             // 
+            bntLogOut.BackColor = Color.OrangeRed;
+            bntLogOut.FlatAppearance.BorderSize = 0;
+            bntLogOut.FlatStyle = FlatStyle.Flat;
+            bntLogOut.ForeColor = SystemColors.Control;
             bntLogOut.Location = new Point(5, 639);
             bntLogOut.Name = "bntLogOut";
             bntLogOut.Size = new Size(180, 40);
             bntLogOut.TabIndex = 7;
             bntLogOut.Text = "Log-Out";
-            bntLogOut.UseVisualStyleBackColor = true;
+            bntLogOut.UseVisualStyleBackColor = false;
             // 
             // bntHistory
             // 
+            bntHistory.BackColor = Color.PaleGreen;
+            bntHistory.FlatStyle = FlatStyle.Flat;
             bntHistory.Location = new Point(5, 460);
             bntHistory.Name = "bntHistory";
             bntHistory.Size = new Size(180, 40);
             bntHistory.TabIndex = 6;
             bntHistory.Text = "History";
-            bntHistory.UseVisualStyleBackColor = true;
+            bntHistory.UseVisualStyleBackColor = false;
             // 
             // bntApplications
             // 
+            bntApplications.BackColor = Color.PaleGreen;
+            bntApplications.FlatStyle = FlatStyle.Flat;
             bntApplications.Location = new Point(5, 391);
             bntApplications.Name = "bntApplications";
             bntApplications.Size = new Size(180, 40);
             bntApplications.TabIndex = 5;
             bntApplications.Text = "Applications";
-            bntApplications.UseVisualStyleBackColor = true;
+            bntApplications.UseVisualStyleBackColor = false;
             // 
             // bntAdopters
             // 
+            bntAdopters.BackColor = Color.PaleGreen;
+            bntAdopters.FlatStyle = FlatStyle.Flat;
             bntAdopters.Location = new Point(5, 319);
             bntAdopters.Name = "bntAdopters";
             bntAdopters.Size = new Size(180, 40);
             bntAdopters.TabIndex = 4;
             bntAdopters.Text = "Adopters";
-            bntAdopters.UseVisualStyleBackColor = true;
+            bntAdopters.UseVisualStyleBackColor = false;
             // 
             // bntMedicals
             // 
+            bntMedicals.BackColor = Color.PaleGreen;
+            bntMedicals.FlatStyle = FlatStyle.Flat;
             bntMedicals.Location = new Point(5, 257);
             bntMedicals.Name = "bntMedicals";
             bntMedicals.Size = new Size(180, 40);
             bntMedicals.TabIndex = 3;
             bntMedicals.Text = "Medical Records";
-            bntMedicals.UseVisualStyleBackColor = true;
+            bntMedicals.UseVisualStyleBackColor = false;
             // 
             // bntAnimal
             // 
+            bntAnimal.BackColor = Color.PaleGreen;
+            bntAnimal.FlatStyle = FlatStyle.Flat;
             bntAnimal.Location = new Point(5, 195);
             bntAnimal.Name = "bntAnimal";
             bntAnimal.Size = new Size(180, 40);
             bntAnimal.TabIndex = 2;
             bntAnimal.Text = "Animals";
-            bntAnimal.UseVisualStyleBackColor = true;
+            bntAnimal.UseVisualStyleBackColor = false;
             // 
             // bntDashboard
             // 
@@ -213,12 +237,14 @@
             // 
             // bntRefresh
             // 
+            bntRefresh.BackColor = Color.DarkGreen;
+            bntRefresh.ForeColor = SystemColors.Control;
             bntRefresh.Location = new Point(1010, 17);
             bntRefresh.Name = "bntRefresh";
             bntRefresh.Size = new Size(100, 35);
             bntRefresh.TabIndex = 4;
             bntRefresh.Text = "Refresh";
-            bntRefresh.UseVisualStyleBackColor = true;
+            bntRefresh.UseVisualStyleBackColor = false;
             // 
             // lblSearch
             // 
@@ -501,48 +527,58 @@
             // 
             // bntAdd
             // 
+            bntAdd.BackColor = Color.DarkGreen;
+            bntAdd.ForeColor = SystemColors.Control;
             bntAdd.Location = new Point(334, 707);
             bntAdd.Name = "bntAdd";
             bntAdd.Size = new Size(120, 35);
             bntAdd.TabIndex = 31;
             bntAdd.Text = "Add";
-            bntAdd.UseVisualStyleBackColor = true;
+            bntAdd.UseVisualStyleBackColor = false;
             // 
             // bntSave
             // 
+            bntSave.BackColor = Color.DarkGreen;
+            bntSave.ForeColor = SystemColors.Control;
             bntSave.Location = new Point(590, 707);
             bntSave.Name = "bntSave";
             bntSave.Size = new Size(120, 35);
             bntSave.TabIndex = 32;
             bntSave.Text = "Save";
-            bntSave.UseVisualStyleBackColor = true;
+            bntSave.UseVisualStyleBackColor = false;
             // 
             // bntUpdate
             // 
+            bntUpdate.BackColor = Color.DarkGreen;
+            bntUpdate.ForeColor = SystemColors.Control;
             bntUpdate.Location = new Point(460, 707);
             bntUpdate.Name = "bntUpdate";
             bntUpdate.Size = new Size(120, 35);
             bntUpdate.TabIndex = 33;
             bntUpdate.Text = "Update";
-            bntUpdate.UseVisualStyleBackColor = true;
+            bntUpdate.UseVisualStyleBackColor = false;
             // 
             // bntClear
             // 
+            bntClear.BackColor = Color.DarkGreen;
+            bntClear.ForeColor = SystemColors.Control;
             bntClear.Location = new Point(842, 707);
             bntClear.Name = "bntClear";
             bntClear.Size = new Size(100, 35);
             bntClear.TabIndex = 34;
             bntClear.Text = "Clear";
-            bntClear.UseVisualStyleBackColor = true;
+            bntClear.UseVisualStyleBackColor = false;
             // 
             // btnArchive
             // 
+            btnArchive.BackColor = Color.DarkGreen;
+            btnArchive.ForeColor = SystemColors.Control;
             btnArchive.Location = new Point(716, 707);
             btnArchive.Name = "btnArchive";
             btnArchive.Size = new Size(120, 35);
             btnArchive.TabIndex = 35;
             btnArchive.Text = "Archive";
-            btnArchive.UseVisualStyleBackColor = true;
+            btnArchive.UseVisualStyleBackColor = false;
             // 
             // lblTraining
             // 
@@ -618,16 +654,6 @@
             cmbTemperement.Size = new Size(191, 28);
             cmbTemperement.TabIndex = 0;
             // 
-            // picLogo
-            // 
-            picLogo.Image = Properties.Resources.Pawfect_Match_Adoption_Logo;
-            picLogo.Location = new Point(26, 5);
-            picLogo.Name = "picLogo";
-            picLogo.Size = new Size(125, 62);
-            picLogo.SizeMode = PictureBoxSizeMode.Zoom;
-            picLogo.TabIndex = 8;
-            picLogo.TabStop = false;
-            // 
             // picLuna
             // 
             picLuna.Image = Properties.Resources.pexels_tomas_andreopoulos_747795;
@@ -686,13 +712,13 @@
             Text = "Animal_Management";
             pnlSidebar.ResumeLayout(false);
             pnlSidebar.PerformLayout();
+            ((System.ComponentModel.ISupportInitialize)picLogo).EndInit();
             ((System.ComponentModel.ISupportInitialize)dgvAnimals).EndInit();
             ((System.ComponentModel.ISupportInitialize)numAge).EndInit();
             pnlDogFields.ResumeLayout(false);
             pnlDogFields.PerformLayout();
             pnlCatsField.ResumeLayout(false);
             pnlCatsField.PerformLayout();
-            ((System.ComponentModel.ISupportInitialize)picLogo).EndInit();
             ((System.ComponentModel.ISupportInitialize)picLuna).EndInit();
             ResumeLayout(false);
             PerformLayout();
