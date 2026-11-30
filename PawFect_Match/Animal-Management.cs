@@ -14,5 +14,10 @@ namespace PawFect_Match
         {
             InitializeComponent();
         }
+
+        private void lblTitle_Click(object sender, EventArgs e)
+        {
+
+        }
     }
 }
