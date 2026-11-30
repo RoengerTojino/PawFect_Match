@@ -83,19 +83,25 @@
             pnlDogFields = new Panel();
             cmbTraining = new ComboBox();
             pnlCatsField = new Panel();
-            cmbTemperement = new ComboBox();
-            lblCat = new Label();
-            lblIndoor = new Label();
             chkIndoor = new CheckBox();
+            lblIndoor = new Label();
+            lblCat = new Label();
+            cmbTemperement = new ComboBox();
+            picLogo = new PictureBox();
+            picLuna = new PictureBox();
             pnlSidebar.SuspendLayout();
             ((System.ComponentModel.ISupportInitialize)dgvAnimals).BeginInit();
             ((System.ComponentModel.ISupportInitialize)numAge).BeginInit();
             pnlDogFields.SuspendLayout();
             pnlCatsField.SuspendLayout();
+            ((System.ComponentModel.ISupportInitialize)picLogo).BeginInit();
+            ((System.ComponentModel.ISupportInitialize)picLuna).BeginInit();
             SuspendLayout();
             // 
             // pnlSidebar
             // 
+            pnlSidebar.BackColor = Color.DarkGreen;
+            pnlSidebar.Controls.Add(picLogo);
             pnlSidebar.Controls.Add(bntLogOut);
             pnlSidebar.Controls.Add(bntHistory);
             pnlSidebar.Controls.Add(bntApplications);
@@ -120,7 +126,7 @@
             // 
             // bntHistory
             // 
-            bntHistory.Location = new Point(3, 396);
+            bntHistory.Location = new Point(5, 460);
             bntHistory.Name = "bntHistory";
             bntHistory.Size = new Size(180, 40);
             bntHistory.TabIndex = 6;
@@ -129,7 +135,7 @@
             // 
             // bntApplications
             // 
-            bntApplications.Location = new Point(3, 327);
+            bntApplications.Location = new Point(5, 391);
             bntApplications.Name = "bntApplications";
             bntApplications.Size = new Size(180, 40);
             bntApplications.TabIndex = 5;
@@ -138,7 +144,7 @@
             // 
             // bntAdopters
             // 
-            bntAdopters.Location = new Point(3, 255);
+            bntAdopters.Location = new Point(5, 319);
             bntAdopters.Name = "bntAdopters";
             bntAdopters.Size = new Size(180, 40);
             bntAdopters.TabIndex = 4;
@@ -147,7 +153,7 @@
             // 
             // bntMedicals
             // 
-            bntMedicals.Location = new Point(3, 193);
+            bntMedicals.Location = new Point(5, 257);
             bntMedicals.Name = "bntMedicals";
             bntMedicals.Size = new Size(180, 40);
             bntMedicals.TabIndex = 3;
@@ -156,7 +162,7 @@
             // 
             // bntAnimal
             // 
-            bntAnimal.Location = new Point(3, 131);
+            bntAnimal.Location = new Point(5, 195);
             bntAnimal.Name = "bntAnimal";
             bntAnimal.Size = new Size(180, 40);
             bntAnimal.TabIndex = 2;
@@ -165,21 +171,26 @@
             // 
             // bntDashboard
             // 
-            bntDashboard.Location = new Point(3, 66);
+            bntDashboard.BackColor = Color.PaleGreen;
+            bntDashboard.FlatStyle = FlatStyle.Flat;
+            bntDashboard.Location = new Point(5, 130);
             bntDashboard.Name = "bntDashboard";
             bntDashboard.Size = new Size(180, 40);
             bntDashboard.TabIndex = 1;
             bntDashboard.Text = "Dashboard";
-            bntDashboard.UseVisualStyleBackColor = true;
+            bntDashboard.UseVisualStyleBackColor = false;
             // 
             // lblTitle
             // 
             lblTitle.AutoSize = true;
-            lblTitle.Location = new Point(38, 13);
+            lblTitle.BackColor = Color.DarkGreen;
+            lblTitle.ForeColor = SystemColors.Control;
+            lblTitle.Location = new Point(35, 78);
             lblTitle.Name = "lblTitle";
             lblTitle.Size = new Size(105, 20);
             lblTitle.TabIndex = 0;
             lblTitle.Text = "Pawfect Match";
+            lblTitle.Click += lblTitle_Click;
             // 
             // bntTitle
             // 
@@ -266,6 +277,7 @@
             dgvAnimals.AllowUserToAddRows = false;
             dgvAnimals.AllowUserToDeleteRows = false;
             dgvAnimals.AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill;
+            dgvAnimals.BackgroundColor = SystemColors.Control;
             dgvAnimals.ColumnHeadersHeightSizeMode = DataGridViewColumnHeadersHeightSizeMode.AutoSize;
             dgvAnimals.Columns.AddRange(new DataGridViewColumn[] { AnimalID, AnimalName, Species, Breed, Age, Gender, Size, Status });
             dgvAnimals.Location = new Point(226, 144);
@@ -569,33 +581,6 @@
             pnlCatsField.Size = new Size(217, 199);
             pnlCatsField.TabIndex = 38;
             // 
-            // cmbTemperement
-            // 
-            cmbTemperement.FormattingEnabled = true;
-            cmbTemperement.Items.AddRange(new object[] { "Not Trained", "Basic Trained", "Trained", "in Training" });
-            cmbTemperement.Location = new Point(14, 27);
-            cmbTemperement.Name = "cmbTemperement";
-            cmbTemperement.Size = new Size(191, 28);
-            cmbTemperement.TabIndex = 0;
-            // 
-            // lblCat
-            // 
-            lblCat.AutoSize = true;
-            lblCat.Location = new Point(38, 4);
-            lblCat.Name = "lblCat";
-            lblCat.Size = new Size(127, 20);
-            lblCat.TabIndex = 39;
-            lblCat.Text = "Cat Temperement";
-            // 
-            // lblIndoor
-            // 
-            lblIndoor.AutoSize = true;
-            lblIndoor.Location = new Point(14, 81);
-            lblIndoor.Name = "lblIndoor";
-            lblIndoor.Size = new Size(133, 20);
-            lblIndoor.TabIndex = 40;
-            lblIndoor.Text = "Indoor Preferences";
-            // 
             // chkIndoor
             // 
             chkIndoor.AutoSize = true;
@@ -606,11 +591,60 @@
             chkIndoor.Text = "Indoor Only";
             chkIndoor.UseVisualStyleBackColor = true;
             // 
+            // lblIndoor
+            // 
+            lblIndoor.AutoSize = true;
+            lblIndoor.Location = new Point(14, 81);
+            lblIndoor.Name = "lblIndoor";
+            lblIndoor.Size = new Size(133, 20);
+            lblIndoor.TabIndex = 40;
+            lblIndoor.Text = "Indoor Preferences";
+            // 
+            // lblCat
+            // 
+            lblCat.AutoSize = true;
+            lblCat.Location = new Point(38, 4);
+            lblCat.Name = "lblCat";
+            lblCat.Size = new Size(127, 20);
+            lblCat.TabIndex = 39;
+            lblCat.Text = "Cat Temperement";
+            // 
+            // cmbTemperement
+            // 
+            cmbTemperement.FormattingEnabled = true;
+            cmbTemperement.Items.AddRange(new object[] { "Not Trained", "Basic Trained", "Trained", "in Training" });
+            cmbTemperement.Location = new Point(14, 27);
+            cmbTemperement.Name = "cmbTemperement";
+            cmbTemperement.Size = new Size(191, 28);
+            cmbTemperement.TabIndex = 0;
+            // 
+            // picLogo
+            // 
+            picLogo.Image = Properties.Resources.Pawfect_Match_Adoption_Logo;
+            picLogo.Location = new Point(26, 5);
+            picLogo.Name = "picLogo";
+            picLogo.Size = new Size(125, 62);
+            picLogo.SizeMode = PictureBoxSizeMode.Zoom;
+            picLogo.TabIndex = 8;
+            picLogo.TabStop = false;
+            // 
+            // picLuna
+            // 
+            picLuna.Image = Properties.Resources.pexels_tomas_andreopoulos_747795;
+            picLuna.Location = new Point(649, 431);
+            picLuna.Name = "picLuna";
+            picLuna.Size = new Size(225, 187);
+            picLuna.SizeMode = PictureBoxSizeMode.Zoom;
+            picLuna.TabIndex = 39;
+            picLuna.TabStop = false;
+            // 
             // Animal_Management
             // 
             AutoScaleDimensions = new SizeF(8F, 20F);
             AutoScaleMode = AutoScaleMode.Font;
+            BackColor = Color.OldLace;
             ClientSize = new Size(1126, 754);
+            Controls.Add(picLuna);
             Controls.Add(pnlCatsField);
             Controls.Add(pnlDogFields);
             Controls.Add(btnArchive);
@@ -658,6 +692,8 @@
             pnlDogFields.PerformLayout();
             pnlCatsField.ResumeLayout(false);
             pnlCatsField.PerformLayout();
+            ((System.ComponentModel.ISupportInitialize)picLogo).EndInit();
+            ((System.ComponentModel.ISupportInitialize)picLuna).EndInit();
             ResumeLayout(false);
             PerformLayout();
         }
@@ -725,5 +761,7 @@
         private Label lblCat;
         private CheckBox chkIndoor;
         private Label lblIndoor;
+        private PictureBox picLogo;
+        private PictureBox picLuna;
     }
 }

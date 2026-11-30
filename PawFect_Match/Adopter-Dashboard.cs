@@ -29,5 +29,15 @@ namespace PawFect_Match
         {
 
         }
+
+        private void lblMatchScoreMax_Click(object sender, EventArgs e)
+        {
+
+        }
+
+        private void lblNameMax_Click(object sender, EventArgs e)
+        {
+
+        }
     }
 }
