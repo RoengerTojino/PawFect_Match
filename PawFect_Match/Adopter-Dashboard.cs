@@ -10,7 +10,7 @@ namespace PawFect_Match
         {
             InitializeComponent();
 
-            bntBrowse.Click += bntBrowse_Click;
+            // bntBrowse is already connected in the Designer.
             bntMyApplications.Click += bntMyApplications_Click;
             bntProfile.Click += bntProfile_Click;
             bntAdoptionHistory.Click += bntAdoptionHistory_Click;
@@ -21,10 +21,17 @@ namespace PawFect_Match
         {
             childForm.StartPosition = FormStartPosition.CenterScreen;
 
-            childForm.FormClosed += (s, e) => this.Close();
+            childForm.FormClosed += (s, e) =>
+            {
+                if (!IsDisposed)
+                {
+                    Show();
+                    BringToFront();
+                }
+            };
 
+            Hide();
             childForm.Show();
-            this.Hide();
         }
 
         private void bntBrowse_Click(object sender, EventArgs e)
@@ -49,7 +56,7 @@ namespace PawFect_Match
 
         private void bntLogOut_Click(object sender, EventArgs e)
         {
-            this.Close();
+            Close();
         }
 
         private void flpRecommendedAnimals_Paint(object sender, PaintEventArgs e)

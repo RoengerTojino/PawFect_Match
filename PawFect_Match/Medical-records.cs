@@ -2,6 +2,7 @@
 using System;
 using System.Collections.Generic;
 using System.Windows.Forms;
+using PawFect_Match.Helpers;
 using PawFect_Match.Models;
 using PawFect_Match.Services;
 
@@ -27,11 +28,8 @@ namespace PawFect_Match
             _animals = new List<Animal>();
             _records = new List<MedicalRecord>();
 
-            cmbSelect.DropDownStyle =
-                ComboBoxStyle.DropDownList;
-
-            cmbRecord.DropDownStyle =
-                ComboBoxStyle.DropDownList;
+            cmbSelect.DropDownStyle = ComboBoxStyle.DropDownList;
+            cmbRecord.DropDownStyle = ComboBoxStyle.DropDownList;
 
             dtpRecordDate.MaxDate = DateTime.Today;
 
@@ -45,19 +43,25 @@ namespace PawFect_Match
             dataGridView1.MultiSelect = false;
 
             dataGridView1.Columns["Column1"].Visible = false;
-            dataGridView1.Columns["ProviderNotes"].HeaderText =
-                "Created By";
+            dataGridView1.Columns["ProviderNotes"].HeaderText = "Created By";
 
-            cmbSelect.SelectedIndexChanged +=
-                cmbSelect_SelectedIndexChanged;
+            cmbSelect.SelectedIndexChanged += cmbSelect_SelectedIndexChanged;
 
             bntAdd.Click += bntAdd_Click;
             bntUpdateRecord.Click += bntUpdateRecord_Click;
             bntArchiveRecord.Click += bntArchiveRecord_Click;
             bntRefresh.Click += bntRefresh_Click;
 
-            dataGridView1.CellClick +=
-                dataGridView1_CellClick;
+            dataGridView1.CellClick += dataGridView1_CellClick;
+
+            // SIDEBAR BUTTON EVENTS
+            bntDashboard.Click += bntDashboard_Click;
+            bntAnimals.Click += bntAnimals_Click;
+            bntMedicalRecord.Click += bntMedicalRecord_Click;
+            bntAdopters.Click += bntAdopters_Click;
+            bntApplications.Click += bntApplications_Click;
+            bntHistory.Click += bntHistory_Click;
+            bntLogOut.Click += bntLogOut_Click;
 
             bntUpdateRecord.Enabled = false;
             bntArchiveRecord.Enabled = false;
@@ -65,7 +69,75 @@ namespace PawFect_Match
             LoadAnimals();
         }
 
-        // LOAD ANIMALS INTO DROPDOWN.
+        // OPEN ANOTHER ADMIN PAGE
+        private void OpenChildForm(Form childForm)
+        {
+            childForm.StartPosition = FormStartPosition.CenterScreen;
+            childForm.FormClosed += (s, e) => this.Show();
+
+            this.Hide();
+            childForm.Show();
+        }
+
+        // SIDEBAR NAVIGATION
+        private void bntDashboard_Click(object sender, EventArgs e)
+        {
+            foreach (Form form in Application.OpenForms)
+            {
+                if (form is Admin_Dashboard dashboard)
+                {
+                    dashboard.Show();
+                    dashboard.WindowState = FormWindowState.Normal;
+                    dashboard.BringToFront();
+                    this.Hide();
+                    return;
+                }
+            }
+
+            MessageBox.Show("Admin Dashboard could not be found.");
+        }
+
+        private void bntAnimals_Click(object sender, EventArgs e)
+        {
+            OpenChildForm(new Animal_Management());
+        }
+
+        private void bntMedicalRecord_Click(object sender, EventArgs e)
+        {
+            LoadAnimals();
+        }
+
+        private void bntAdopters_Click(object sender, EventArgs e)
+        {
+            OpenChildForm(new AdopterManagementForm());
+        }
+
+        private void bntApplications_Click(object sender, EventArgs e)
+        {
+            OpenChildForm(new ApplicationManagementForm());
+        }
+
+        private void bntHistory_Click(object sender, EventArgs e)
+        {
+            OpenChildForm(new AdoptionHistoryForm());
+        }
+
+        private void bntLogOut_Click(object sender, EventArgs e)
+        {
+            DialogResult result = MessageBox.Show(
+                "Are you sure you want to log out?",
+                "Confirm Logout",
+                MessageBoxButtons.YesNo,
+                MessageBoxIcon.Question);
+
+            if (result != DialogResult.Yes)
+                return;
+
+            SessionContext.Logout();
+            Application.Restart();
+        }
+
+        // LOAD ANIMALS INTO DROPDOWN
         private void LoadAnimals()
         {
             try
@@ -97,7 +169,7 @@ namespace PawFect_Match
             }
         }
 
-        // GET SELECTED ANIMAL ID.
+        // GET SELECTED ANIMAL ID
         private int GetSelectedAnimalID()
         {
             if (cmbSelect.SelectedValue == null)
@@ -111,7 +183,7 @@ namespace PawFect_Match
             return animalID;
         }
 
-        // LOAD MEDICAL RECORDS.
+        // LOAD MEDICAL RECORDS
         private void LoadMedicalRecords()
         {
             try
@@ -121,8 +193,7 @@ namespace PawFect_Match
                 if (animalID <= 0)
                     return;
 
-                _records =
-                    _medicalService.GetMedicalRecords(animalID);
+                _records = _medicalService.GetMedicalRecords(animalID);
 
                 DisplayMedicalRecords();
                 ClearFields();
@@ -137,7 +208,7 @@ namespace PawFect_Match
             }
         }
 
-        // DISPLAY RECORDS IN TABLE.
+        // DISPLAY RECORDS IN TABLE
         private void DisplayMedicalRecords()
         {
             dataGridView1.Rows.Clear();
@@ -158,7 +229,7 @@ namespace PawFect_Match
             }
         }
 
-        // ANIMAL SELECTION CHANGED.
+        // ANIMAL SELECTION CHANGED
         private void cmbSelect_SelectedIndexChanged(
             object sender, EventArgs e)
         {
@@ -166,7 +237,7 @@ namespace PawFect_Match
                 LoadMedicalRecords();
         }
 
-        // SELECT RECORD FROM TABLE.
+        // SELECT RECORD FROM TABLE
         private void dataGridView1_CellClick(
             object sender, DataGridViewCellEventArgs e)
         {
@@ -189,14 +260,11 @@ namespace PawFect_Match
 
                 cmbRecord.Text = record.RecordType;
                 rtbDescription.Text = record.Description;
-
                 dtpRecordDate.Value = record.RecordDate;
 
                 if (record.NextDueDate.HasValue)
                 {
-                    dtpNextDueDate.Value =
-                        record.NextDueDate.Value;
-
+                    dtpNextDueDate.Value = record.NextDueDate.Value;
                     dtpNextDueDate.Checked = true;
                 }
                 else
@@ -217,7 +285,7 @@ namespace PawFect_Match
             }
         }
 
-        // CREATE RECORD OBJECT FROM FORM.
+        // CREATE RECORD OBJECT FROM FORM
         private MedicalRecord CreateRecordFromFields()
         {
             if (GetSelectedAnimalID() <= 0)
@@ -234,8 +302,8 @@ namespace PawFect_Match
 
             DateTime? nextDueDate =
                 dtpNextDueDate.Checked
-                ? dtpNextDueDate.Value.Date
-                : (DateTime?)null;
+                    ? dtpNextDueDate.Value.Date
+                    : (DateTime?)null;
 
             return new MedicalRecord
             {
@@ -247,7 +315,7 @@ namespace PawFect_Match
             };
         }
 
-        // ADD RECORD.
+        // ADD RECORD
         private void bntAdd_Click(object sender, EventArgs e)
         {
             try
@@ -276,7 +344,7 @@ namespace PawFect_Match
             }
         }
 
-        // UPDATE RECORD.
+        // UPDATE RECORD
         private void bntUpdateRecord_Click(
             object sender, EventArgs e)
         {
@@ -309,7 +377,7 @@ namespace PawFect_Match
             }
         }
 
-        // ARCHIVE RECORD.
+        // ARCHIVE RECORD
         private void bntArchiveRecord_Click(
             object sender, EventArgs e)
         {
@@ -328,8 +396,7 @@ namespace PawFect_Match
                 if (result != DialogResult.Yes)
                     return;
 
-                _medicalService.ArchiveMedicalRecord(
-                    _selectedRecordID);
+                _medicalService.ArchiveMedicalRecord(_selectedRecordID);
 
                 MessageBox.Show(
                     "Medical record archived successfully!",
@@ -349,7 +416,7 @@ namespace PawFect_Match
             }
         }
 
-        // CLEAR FORM.
+        // CLEAR FORM
         private void ClearFields()
         {
             _selectedRecordID = 0;
@@ -367,13 +434,13 @@ namespace PawFect_Match
             bntArchiveRecord.Enabled = false;
         }
 
-        // REFRESH.
+        // REFRESH
         private void bntRefresh_Click(object sender, EventArgs e)
         {
             LoadAnimals();
         }
 
-        // EXISTING DESIGNER EVENT.
+        // EXISTING DESIGNER EVENT
         private void dataGridView1_CellContentClick(
             object sender, DataGridViewCellEventArgs e)
         {

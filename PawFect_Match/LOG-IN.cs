@@ -118,7 +118,15 @@ namespace PawFect_Match
             dashboard.FormClosed += (sender, e) =>
             {
                 SessionContext.Logout();
-                Close();
+
+                // Return to the Login screen instead of closing the application.
+                Show();
+
+                txtUsername.Clear();
+                txtPassword.Clear();
+                lblError.Visible = false;
+
+                txtUsername.Focus();
             };
 
             Hide();

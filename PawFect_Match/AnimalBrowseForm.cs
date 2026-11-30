@@ -61,10 +61,9 @@ namespace PawFect_Match
             {
                 Location = new Point(35, 120),
                 Size = new Size(280, 32),
-                Font = new Font("Segoe UI", 10)
+                Font = new Font("Segoe UI", 10),
+                PlaceholderText = "Search by name or breed..."
             };
-
-            txtSearch.PlaceholderText = "Search by name or breed...";
 
             cmbSpecies = new ComboBox
             {
@@ -303,31 +302,36 @@ namespace PawFect_Match
             card.Controls.Add(lblGender);
             card.Controls.Add(lblSize);
             card.Controls.Add(lblStatus);
+
             card.Cursor = Cursors.Hand;
 
-            card.Click += (s, e) =>
-            {
-                using (AnimalDetailsForm detailsForm =
-                       new AnimalDetailsForm(animal))
-                {
-                    detailsForm.ShowDialog(this);
-                }
-            };
+            card.Click += (s, e) => OpenAnimalDetails(animal);
 
             foreach (Control control in card.Controls)
             {
                 control.Cursor = Cursors.Hand;
-
-                control.Click += (s, e) =>
-                {
-                    using (AnimalDetailsForm detailsForm =
-                           new AnimalDetailsForm(animal))
-                    {
-                        detailsForm.ShowDialog(this);
-                    }
-                };
+                control.Click += (s, e) => OpenAnimalDetails(animal);
             }
+
             return card;
+        }
+
+        private void OpenAnimalDetails(Animal animal)
+        {
+            AnimalDetailsForm detailsForm =
+                new AnimalDetailsForm(animal);
+
+            detailsForm.FormClosed += (s, e) =>
+            {
+                if (!IsDisposed)
+                {
+                    Show();
+                    BringToFront();
+                }
+            };
+
+            Hide();
+            detailsForm.Show();
         }
 
         private Image GetAnimalImage(Animal animal)

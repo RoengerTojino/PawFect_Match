@@ -53,6 +53,14 @@ namespace PawFect_Match
             btnApprove.Click += btnApprove_Click;
             btnReject.Click += btnReject_Click;
             btnBack.Click += btnBack_Click;
+
+            // ADMIN SIDEBAR
+            bntDashboard.Click += bntDashboard_Click;
+            bntAnimals.Click += bntAnimals_Click;
+            bntMedicalRecords.Click += bntMedicalRecords_Click;
+            bntAdopter.Click += bntAdopter_Click;
+            bntApplication.Click += bntApplication_Click;
+            bntHistory.Click += bntHistory_Click;
             bntLogOut.Click += bntLogOut_Click;
 
             dgvApplications.SelectionChanged +=
@@ -65,7 +73,7 @@ namespace PawFect_Match
             LoadApplications();
         }
 
-        // LOAD ALL APPLICATIONS.
+        // LOAD APPLICATIONS
         private void LoadApplications()
         {
             try
@@ -85,7 +93,7 @@ namespace PawFect_Match
             }
         }
 
-        // DISPLAY APPLICATIONS.
+        // DISPLAY APPLICATIONS
         private void DisplayApplications()
         {
             dgvApplications.Rows.Clear();
@@ -99,11 +107,11 @@ namespace PawFect_Match
             if (!string.IsNullOrWhiteSpace(search))
             {
                 filtered = filtered.Where(a =>
-                    a.AdopterName.IndexOf(
+                    (a.AdopterName ?? "").IndexOf(
                         search,
                         StringComparison.OrdinalIgnoreCase) >= 0
                     ||
-                    a.AnimalName.IndexOf(
+                    (a.AnimalName ?? "").IndexOf(
                         search,
                         StringComparison.OrdinalIgnoreCase) >= 0
                     ||
@@ -130,10 +138,14 @@ namespace PawFect_Match
             UpdateActionButtons();
         }
 
-        // GET SELECTED APPLICATION.
+        // GET SELECTED APPLICATION
         private AdoptionApplication GetSelectedApplication()
         {
             if (dgvApplications.SelectedRows.Count == 0)
+                return null;
+
+            if (dgvApplications.SelectedRows[0]
+                .Cells["colApplicationID"].Value == null)
                 return null;
 
             int applicationID = Convert.ToInt32(
@@ -144,7 +156,7 @@ namespace PawFect_Match
                 a.ApplicationID == applicationID);
         }
 
-        // ENABLE OR DISABLE ACTION BUTTONS.
+        // UPDATE ACTION BUTTONS
         private void UpdateActionButtons()
         {
             AdoptionApplication application =
@@ -159,28 +171,27 @@ namespace PawFect_Match
             btnReject.Enabled = canReview;
         }
 
-        // SELECTION CHANGED.
         private void dgvApplications_SelectionChanged(
             object sender, EventArgs e)
         {
             UpdateActionButtons();
         }
 
-        // SEARCH.
+        // SEARCH
         private void txtSearch_TextChanged(
             object sender, EventArgs e)
         {
             DisplayApplications();
         }
 
-        // STATUS FILTER.
+        // STATUS FILTER
         private void cmbStatusFilter_SelectedIndexChanged(
             object sender, EventArgs e)
         {
             DisplayApplications();
         }
 
-        // VIEW APPLICATION DETAILS.
+        // VIEW DETAILS
         private void btnViewDetails_Click(
             object sender, EventArgs e)
         {
@@ -201,8 +212,7 @@ namespace PawFect_Match
 
                 StringBuilder details = new StringBuilder();
 
-                details.AppendLine(
-                    "APPLICATION DETAILS");
+                details.AppendLine("APPLICATION DETAILS");
                 details.AppendLine("--------------------------------");
                 details.AppendLine(
                     "Application ID: " + application.ApplicationID);
@@ -225,7 +235,6 @@ namespace PawFect_Match
                 details.AppendLine();
                 details.AppendLine("COMPATIBILITY RESULT");
                 details.AppendLine("--------------------------------");
-
                 details.AppendLine(
                     "Score: " + compatibility.TotalScore + "/100");
 
@@ -241,7 +250,6 @@ namespace PawFect_Match
                     grade = "Low";
 
                 details.AppendLine("Rating: " + grade);
-
                 details.AppendLine();
                 details.AppendLine("SCORING BREAKDOWN");
 
@@ -268,7 +276,6 @@ namespace PawFect_Match
 
                 details.AppendLine();
                 details.AppendLine("ADMIN REVIEW");
-
                 details.AppendLine(
                     string.IsNullOrWhiteSpace(application.ReviewNotes)
                     ? "No review notes yet."
@@ -290,21 +297,21 @@ namespace PawFect_Match
             }
         }
 
-        // APPROVE APPLICATION.
+        // APPROVE
         private void btnApprove_Click(
             object sender, EventArgs e)
         {
             ReviewSelectedApplication(true);
         }
 
-        // REJECT APPLICATION.
+        // REJECT
         private void btnReject_Click(
             object sender, EventArgs e)
         {
             ReviewSelectedApplication(false);
         }
 
-        // PROCESS ADMIN REVIEW.
+        // PROCESS REVIEW
         private void ReviewSelectedApplication(bool approve)
         {
             try
@@ -317,8 +324,6 @@ namespace PawFect_Match
                     MessageBox.Show("Please select an application.");
                     return;
                 }
-
-                string decision = approve ? "approve" : "reject";
 
                 string reviewNotes = ShowReviewNotesDialog(
                     "Enter the reason or notes for this decision:");
@@ -351,7 +356,7 @@ namespace PawFect_Match
             }
         }
 
-        // PROMPT ADMIN FOR REVIEW NOTES.
+        // REVIEW NOTES DIALOG
         private string ShowReviewNotesDialog(string message)
         {
             using (Form prompt = new Form())
@@ -423,19 +428,79 @@ namespace PawFect_Match
             }
         }
 
-        // REFRESH.
+        // REFRESH
         private void btnRefresh_Click(object sender, EventArgs e)
         {
             LoadApplications();
         }
 
-        // BACK.
+        // BACK
         private void btnBack_Click(object sender, EventArgs e)
         {
             Close();
         }
 
-        // LOG OUT.
+        // NAVIGATION
+        private void OpenAdminPage(Form childForm)
+        {
+            childForm.StartPosition = FormStartPosition.CenterScreen;
+
+            childForm.FormClosed += (s, e) =>
+            {
+                if (!IsDisposed)
+                {
+                    Show();
+                    BringToFront();
+                }
+            };
+
+            Hide();
+            childForm.Show();
+        }
+
+        private void bntDashboard_Click(object sender, EventArgs e)
+        {
+            foreach (Form form in Application.OpenForms)
+            {
+                if (form is Admin_Dashboard dashboard)
+                {
+                    dashboard.Show();
+                    dashboard.WindowState = FormWindowState.Normal;
+                    dashboard.BringToFront();
+                    this.Hide();
+                    return;
+                }
+            }
+
+            MessageBox.Show("Admin Dashboard could not be found.");
+        }
+
+        private void bntAnimals_Click(object sender, EventArgs e)
+        {
+            OpenAdminPage(new Animal_Management());
+        }
+
+        private void bntMedicalRecords_Click(object sender, EventArgs e)
+        {
+            OpenAdminPage(new Medical_records());
+        }
+
+        private void bntAdopter_Click(object sender, EventArgs e)
+        {
+            OpenAdminPage(new AdopterManagementForm());
+        }
+
+        private void bntApplication_Click(object sender, EventArgs e)
+        {
+            LoadApplications();
+        }
+
+        private void bntHistory_Click(object sender, EventArgs e)
+        {
+            OpenAdminPage(new AdoptionHistoryForm());
+        }
+
+        // LOG OUT
         private void bntLogOut_Click(object sender, EventArgs e)
         {
             DialogResult result = MessageBox.Show(
@@ -448,10 +513,11 @@ namespace PawFect_Match
                 return;
 
             SessionContext.Logout();
-            Close();
+
+            // Restart so the application returns to one login screen.
+            Application.Restart();
         }
 
-        // EXISTING DESIGNER EVENT.
         private void lblPawfect_Click(object sender, EventArgs e)
         {
         }

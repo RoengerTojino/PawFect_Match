@@ -18,24 +18,11 @@ namespace PawFect_Match.Repositories
             if (history == null)
                 throw new ArgumentNullException(nameof(history));
 
-            if (connection == null)
-                throw new ArgumentNullException(nameof(connection));
-
-            if (transaction == null)
-                throw new ArgumentNullException(nameof(transaction));
+            if (connection == null || transaction == null)
+                throw new ArgumentNullException("Connection or transaction is missing.");
 
             if (history.ApplicationID <= 0)
                 throw new ArgumentException("Invalid application ID.");
-
-            if (history.Notes != null && history.Notes.Length > 1000)
-                throw new ArgumentException("Adoption notes cannot exceed 1000 characters.");
-
-            if (connection.State != ConnectionState.Open ||
-                transaction.Connection != connection)
-            {
-                throw new InvalidOperationException(
-                    "The supplied connection and transaction are invalid.");
-            }
 
             string query = @"
                 INSERT INTO tbl_AdoptionHistory
@@ -48,21 +35,18 @@ namespace PawFect_Match.Repositories
             using (SqlCommand command =
                 new SqlCommand(query, connection, transaction))
             {
-                command.Parameters.Add(
-                    "@ApplicationID", SqlDbType.Int).Value =
+                command.Parameters.Add("@ApplicationID", SqlDbType.Int).Value =
                     history.ApplicationID;
 
-                command.Parameters.Add(
-                    "@AdoptionDate", SqlDbType.Date).Value =
+                command.Parameters.Add("@AdoptionDate", SqlDbType.Date).Value =
                     history.AdoptionDate.Date;
 
-                command.Parameters.Add(
-                    "@Notes", SqlDbType.NVarChar, 1000).Value =
+                command.Parameters.Add("@Notes", SqlDbType.NVarChar, 1000).Value =
                     history.Notes ?? "";
 
                 int adoptionID = Convert.ToInt32(command.ExecuteScalar());
-
                 history.AdoptionID = adoptionID;
+
                 return adoptionID;
             }
         }
@@ -74,8 +58,6 @@ namespace PawFect_Match.Repositories
 
             using (SqlConnection connection = DatabaseConnection.GetConnection())
             {
-                connection.Open();
-
                 string query = @"
                     SELECT AdoptionID, ApplicationID, AdoptionDate, Notes
                     FROM tbl_AdoptionHistory
@@ -83,8 +65,10 @@ namespace PawFect_Match.Repositories
 
                 using (SqlCommand command = new SqlCommand(query, connection))
                 {
-                    command.Parameters.Add(
-                        "@ApplicationID", SqlDbType.Int).Value = applicationID;
+                    command.Parameters.Add("@ApplicationID", SqlDbType.Int).Value =
+                        applicationID;
+
+                    connection.Open();
 
                     using (SqlDataReader reader = command.ExecuteReader())
                     {
@@ -107,8 +91,22 @@ namespace PawFect_Match.Repositories
             return null;
         }
 
-        // Retrieve all completed adoptions for the admin history screen.
         public List<AdoptionHistory> GetAllAdoptionHistory()
+        {
+            return GetHistory("WHERE 1 = 1", 0);
+        }
+
+        public List<AdoptionHistory> GetAdoptionHistoryByAdopter(int adopterID)
+        {
+            if (adopterID <= 0)
+                throw new ArgumentException("Invalid adopter ID.");
+
+            return GetHistory("WHERE app.AdopterID = @AdopterID", adopterID);
+        }
+
+        private List<AdoptionHistory> GetHistory(
+            string filter,
+            int adopterID)
         {
             List<AdoptionHistory> historyList =
                 new List<AdoptionHistory>();
@@ -134,10 +132,17 @@ namespace PawFect_Match.Repositories
                         ON app.AnimalID = a.AnimalID
                     INNER JOIN tbl_Adopters ad
                         ON app.AdopterID = ad.AdopterID
+                    " + filter + @"
                     ORDER BY h.AdoptionDate DESC, h.AdoptionID DESC";
 
                 using (SqlCommand command = new SqlCommand(query, connection))
                 {
+                    if (adopterID > 0)
+                    {
+                        command.Parameters.Add("@AdopterID", SqlDbType.Int).Value =
+                            adopterID;
+                    }
+
                     connection.Open();
 
                     using (SqlDataReader reader = command.ExecuteReader())
@@ -149,23 +154,18 @@ namespace PawFect_Match.Repositories
                                 AdoptionID = Convert.ToInt32(reader["AdoptionID"]),
                                 ApplicationID = Convert.ToInt32(reader["ApplicationID"]),
                                 AdoptionDate = Convert.ToDateTime(reader["AdoptionDate"]),
-
                                 Notes = reader["Notes"] == DBNull.Value
                                     ? ""
                                     : reader["Notes"].ToString(),
-
                                 AnimalName = reader["AnimalName"].ToString(),
                                 Species = reader["Species"].ToString(),
                                 AdopterName = reader["AdopterName"].ToString(),
-
                                 SubmittedAt = reader["SubmittedAt"] == DBNull.Value
                                     ? (DateTime?)null
                                     : Convert.ToDateTime(reader["SubmittedAt"]),
-
                                 ReviewedAt = reader["ReviewedAt"] == DBNull.Value
                                     ? (DateTime?)null
                                     : Convert.ToDateTime(reader["ReviewedAt"]),
-
                                 ReviewNotes = reader["ReviewNotes"] == DBNull.Value
                                     ? ""
                                     : reader["ReviewNotes"].ToString()

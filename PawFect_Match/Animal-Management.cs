@@ -7,6 +7,7 @@ using System.Linq;
 using System.Windows.Forms;
 using PawFect_Match.Models;
 using PawFect_Match.Services;
+using PawFect_Match.Helpers;
 
 namespace PawFect_Match
 {
@@ -32,7 +33,6 @@ namespace PawFect_Match
                 "In Training"
             });
 
-            // Correct Cat temperament options.
             cmbTemperement.Items.Clear();
             cmbTemperement.Items.AddRange(new object[]
             {
@@ -63,6 +63,7 @@ namespace PawFect_Match
             if (cmbSpeciesAnimal.Items.Count > 0)
                 cmbSpeciesAnimal.SelectedIndex = 0;
 
+            // ANIMAL MANAGEMENT EVENTS
             bntRefresh.Click += bntRefresh_Click;
             bntAdd.Click += bntAdd_Click;
             bntUpdate.Click += bntUpdate_Click;
@@ -77,12 +78,94 @@ namespace PawFect_Match
 
             dgvAnimals.CellClick += dgvAnimals_CellClick;
 
+            // SIDEBAR EVENTS
+            bntDashboard.Click += bntDashboard_Click;
+            bntAnimal.Click += bntAnimal_Click;
+            bntMedicals.Click += bntMedicals_Click;
+            bntAdopters.Click += bntAdopters_Click;
+            bntApplications.Click += bntApplications_Click;
+            bntHistory.Click += bntHistory_Click;
+            bntLogOut.Click += bntLogOut_Click;
+
             SpeciesAnimalChanged(null, EventArgs.Empty);
             ClearFields();
             LoadAnimals();
         }
 
-        // LOAD ALL ANIMALS.
+        // SIDEBAR NAVIGATION
+        private void OpenChildForm(Form childForm)
+        {
+            childForm.StartPosition = FormStartPosition.CenterScreen;
+
+            childForm.FormClosed += (s, e) =>
+            {
+                this.Show();
+                this.BringToFront();
+                LoadAnimals();
+            };
+
+            this.Hide();
+            childForm.Show();
+        }
+
+        private void bntDashboard_Click(object sender, EventArgs e)
+        {
+            foreach (Form form in Application.OpenForms)
+            {
+                if (form is Admin_Dashboard dashboard)
+                {
+                    dashboard.Show();
+                    dashboard.WindowState = FormWindowState.Normal;
+                    dashboard.BringToFront();
+                    this.Hide();
+                    return;
+                }
+            }
+
+            MessageBox.Show("Admin Dashboard could not be found.");
+        }
+
+        private void bntAnimal_Click(object sender, EventArgs e)
+        {
+            LoadAnimals();
+        }
+
+        private void bntMedicals_Click(object sender, EventArgs e)
+        {
+            OpenChildForm(new Medical_records());
+        }
+
+        private void bntAdopters_Click(object sender, EventArgs e)
+        {
+            OpenChildForm(new AdopterManagementForm());
+        }
+
+        private void bntApplications_Click(object sender, EventArgs e)
+        {
+            OpenChildForm(new ApplicationManagementForm());
+        }
+
+        private void bntHistory_Click(object sender, EventArgs e)
+        {
+            OpenChildForm(new AdoptionHistoryForm());
+        }
+
+        private void bntLogOut_Click(object sender, EventArgs e)
+        {
+            DialogResult result = MessageBox.Show(
+                "Are you sure you want to log out?",
+                "Confirm Logout",
+                MessageBoxButtons.YesNo,
+                MessageBoxIcon.Question);
+
+            if (result != DialogResult.Yes)
+                return;
+
+            SessionContext.Logout();
+            Application.Restart();
+        }
+
+        // LOAD ALL ANIMALS
         private void LoadAnimals()
         {
             try
@@ -100,7 +183,7 @@ namespace PawFect_Match
             }
         }
 
-        // DISPLAY ANIMALS.
+        // DISPLAY ANIMALS
         private void DisplayAnimals(List<Animal> animals)
         {
             dgvAnimals.Rows.Clear();
@@ -120,7 +203,7 @@ namespace PawFect_Match
             }
         }
 
-        // SEARCH AND FILTER.
+        // SEARCH AND FILTER
         private void FilterAnimals(object sender, EventArgs e)
         {
             string search = txtSearch.Text.Trim();
@@ -169,7 +252,7 @@ namespace PawFect_Match
             DisplayAnimals(filtered);
         }
 
-        // SHOW DOG OR CAT FIELDS.
+        // SHOW DOG OR CAT FIELDS
         private void SpeciesAnimalChanged(object sender, EventArgs e)
         {
             bool isDog = cmbSpeciesAnimal.Text == "Dog";
@@ -179,7 +262,7 @@ namespace PawFect_Match
             pnlCatsField.Visible = isCat;
         }
 
-        // SELECT ANIMAL.
+        // SELECT ANIMAL
         private void dgvAnimals_CellClick(
             object sender, DataGridViewCellEventArgs e)
         {
@@ -233,10 +316,7 @@ namespace PawFect_Match
                 else if (animal is Cat cat)
                 {
                     cmbTemperement.Text = cat.Temperament;
-
-                    // Preserve nullable database value.
                     chkIndoor.Checked = cat.IndoorPreference == true;
-
                     cmbTraining.SelectedIndex = -1;
                 }
 
@@ -253,7 +333,7 @@ namespace PawFect_Match
             }
         }
 
-        // ADD ANIMAL.
+        // ADD ANIMAL
         private void bntAdd_Click(object sender, EventArgs e)
         {
             try
@@ -284,7 +364,7 @@ namespace PawFect_Match
             }
         }
 
-        // UPDATE ANIMAL.
+        // UPDATE ANIMAL
         private void bntUpdate_Click(object sender, EventArgs e)
         {
             try
@@ -320,7 +400,7 @@ namespace PawFect_Match
             }
         }
 
-        // ARCHIVE ANIMAL.
+        // ARCHIVE ANIMAL
         private void btnArchive_Click(object sender, EventArgs e)
         {
             try
@@ -359,7 +439,7 @@ namespace PawFect_Match
             }
         }
 
-        // VALIDATE FORM.
+        // VALIDATE FORM
         private void ValidateAnimalFields()
         {
             if (string.IsNullOrWhiteSpace(txtName.Text))
@@ -378,7 +458,7 @@ namespace PawFect_Match
                 throw new ArgumentException("Please select an activity level.");
         }
 
-        // CREATE DOG OR CAT.
+        // CREATE DOG OR CAT
         private Animal CreateAnimalFromFields()
         {
             Animal animal;
@@ -387,7 +467,8 @@ namespace PawFect_Match
             {
                 animal = new Dog
                 {
-                    TrainingStatus = string.IsNullOrWhiteSpace(cmbTraining.Text)
+                    TrainingStatus =
+                        string.IsNullOrWhiteSpace(cmbTraining.Text)
                         ? null
                         : cmbTraining.Text
                 };
@@ -421,7 +502,7 @@ namespace PawFect_Match
             return animal;
         }
 
-        // SAVE PHOTO.
+        // SAVE PHOTO
         private string SaveAnimalPhoto(string selectedPhotoPath)
         {
             if (string.IsNullOrWhiteSpace(selectedPhotoPath))
@@ -457,7 +538,7 @@ namespace PawFect_Match
             return destinationPath;
         }
 
-        // LOAD PHOTO PREVIEW WITHOUT LOCKING FILE.
+        // LOAD PHOTO PREVIEW
         private void LoadPhotoPreview(string photoPath)
         {
             if (!string.IsNullOrWhiteSpace(photoPath) &&
@@ -478,7 +559,7 @@ namespace PawFect_Match
             }
         }
 
-        // CLEAR PHOTO PREVIEW.
+        // CLEAR PHOTO PREVIEW
         private void ClearPhotoPreview()
         {
             Image oldImage = picLuna.Image;
@@ -486,7 +567,7 @@ namespace PawFect_Match
             oldImage?.Dispose();
         }
 
-        // BROWSE PHOTO.
+        // BROWSE PHOTO
         private void bntBrowse_Click(object sender, EventArgs e)
         {
             using (OpenFileDialog dialog = new OpenFileDialog())
@@ -514,13 +595,13 @@ namespace PawFect_Match
             }
         }
 
-        // CLEAR BUTTON.
+        // CLEAR BUTTON
         private void bntClear_Click(object sender, EventArgs e)
         {
             ClearFields();
         }
 
-        // CLEAR FORM.
+        // CLEAR FORM
         private void ClearFields()
         {
             _selectedAnimalID = 0;
@@ -543,14 +624,14 @@ namespace PawFect_Match
             rtbDescription.Clear();
             txtPhoto.Clear();
 
-            bntUpdate.Enabled = true;
-            btnArchive.Enabled = true;
+            bntUpdate.Enabled = false;
+            btnArchive.Enabled = false;
 
             ClearPhotoPreview();
             SpeciesAnimalChanged(null, EventArgs.Empty);
         }
 
-        // REFRESH.
+        // REFRESH
         private void bntRefresh_Click(object sender, EventArgs e)
         {
             LoadAnimals();

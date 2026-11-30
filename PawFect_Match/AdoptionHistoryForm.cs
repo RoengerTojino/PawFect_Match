@@ -3,6 +3,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Windows.Forms;
+using PawFect_Match.Helpers;
 using PawFect_Match.Models;
 using PawFect_Match.Services;
 
@@ -10,23 +11,26 @@ namespace PawFect_Match
 {
     public partial class AdoptionHistoryForm : Form
     {
-        private readonly AdoptionService _adoptionService;
-        private List<AdoptionHistory> _historyList;
+        private readonly AdoptionService adoptionService;
+        private List<AdoptionHistory> historyList;
 
         public AdoptionHistoryForm()
         {
             InitializeComponent();
 
-            _adoptionService = new AdoptionService();
-            _historyList = new List<AdoptionHistory>();
+            adoptionService = new AdoptionService();
+            historyList = new List<AdoptionHistory>();
 
-            // Main buttons
+            dgvAdoptionHistory.SelectionMode =
+                DataGridViewSelectionMode.FullRowSelect;
+            dgvAdoptionHistory.MultiSelect = false;
+            dgvAdoptionHistory.ReadOnly = true;
+
             txtSearch.TextChanged += txtSearch_TextChanged;
             btnViewDetails.Click += btnViewDetails_Click;
             btnBack.Click += btnBack_Click;
             bntRefresh.Click += bntRefresh_Click;
 
-            // Sidebar navigation
             bntDashboard.Click += bntDashboard_Click;
             bntMedicalRecord.Click += bntMedicalRecord_Click;
             lblAnimals.Click += lblAnimals_Click;
@@ -35,25 +39,60 @@ namespace PawFect_Match
             bntHistory.Click += bntHistory_Click;
             bntLogOut.Click += bntLogOut_Click;
 
-            // Load adoption history
+            // Hide administrator navigation for adopters.
+            if (SessionContext.IsAdopter)
+            {
+                bntDashboard.Visible = false;
+                bntMedicalRecord.Visible = false;
+                lblAnimals.Visible = false;
+                bntAdopter.Visible = false;
+                bntApplications.Visible = false;
+                bntHistory.Visible = false;
+
+                lblTitle.Text = "My Adoption History";
+                lblSubtitle.Text = "Your completed adoptions";
+            }
+
             LoadAdoptionHistory();
-        }
-
-        private void OpenChildForm(Form childForm)
-        {
-            childForm.StartPosition = FormStartPosition.CenterScreen;
-            childForm.FormClosed += (s, e) => this.Show();
-
-            this.Hide();
-            childForm.Show();
         }
 
         private void LoadAdoptionHistory()
         {
             try
             {
-                _historyList = _adoptionService.GetAllAdoptionHistory();
-                DisplayHistory(_historyList);
+                if (SessionContext.IsAdmin)
+                {
+                    historyList = adoptionService.GetAllAdoptionHistory();
+                }
+                else if (SessionContext.IsAdopter)
+                {
+                    historyList = adoptionService.GetMyAdoptionHistory();
+                }
+                else
+                {
+                    MessageBox.Show(
+                        "Please log in to view adoption history.",
+                        "Access Denied",
+                        MessageBoxButtons.OK,
+                        MessageBoxIcon.Warning);
+
+                    Close();
+                    return;
+                }
+
+                DisplayHistory(historyList);
+
+                if (historyList.Count == 0)
+                {
+                    lblSubtitle.Text = SessionContext.IsAdopter
+                        ? "You do not have any completed adoptions yet."
+                        : "No completed adoption records found.";
+                }
+                else
+                {
+                    lblSubtitle.Text = historyList.Count +
+                        " adoption record(s) found.";
+                }
             }
             catch (Exception ex)
             {
@@ -84,13 +123,13 @@ namespace PawFect_Match
         {
             string search = txtSearch.Text.Trim();
 
-            List<AdoptionHistory> filtered = _historyList
+            List<AdoptionHistory> filtered = historyList
                 .Where(record =>
-                    record.AnimalName.IndexOf(
+                    (record.AnimalName ?? "").IndexOf(
                         search, StringComparison.OrdinalIgnoreCase) >= 0 ||
-                    record.AdopterName.IndexOf(
+                    (record.AdopterName ?? "").IndexOf(
                         search, StringComparison.OrdinalIgnoreCase) >= 0 ||
-                    record.Species.IndexOf(
+                    (record.Species ?? "").IndexOf(
                         search, StringComparison.OrdinalIgnoreCase) >= 0)
                 .ToList();
 
@@ -99,23 +138,21 @@ namespace PawFect_Match
 
         private void btnViewDetails_Click(object sender, EventArgs e)
         {
-            if (dgvAdoptionHistory.SelectedRows.Count == 0)
+            if (dgvAdoptionHistory.CurrentRow == null)
             {
                 MessageBox.Show(
                     "Please select an adoption record first.",
                     "No Record Selected",
                     MessageBoxButtons.OK,
                     MessageBoxIcon.Information);
-
                 return;
             }
 
             int adoptionID = Convert.ToInt32(
-                dgvAdoptionHistory.SelectedRows[0]
-                    .Cells["colAdoptionID"].Value);
+                dgvAdoptionHistory.CurrentRow.Cells["colAdoptionID"].Value);
 
-            AdoptionHistory record = _historyList
-                .FirstOrDefault(item => item.AdoptionID == adoptionID);
+            AdoptionHistory record = historyList.FirstOrDefault(
+                item => item.AdoptionID == adoptionID);
 
             if (record == null)
                 return;
@@ -126,7 +163,8 @@ namespace PawFect_Match
                 "\n\nAnimal: " + record.AnimalName +
                 "\nSpecies: " + record.Species +
                 "\nAdopter: " + record.AdopterName +
-                "\nAdoption Date: " + record.AdoptionDate.ToString("MMMM dd, yyyy") +
+                "\nAdoption Date: " +
+                record.AdoptionDate.ToString("MMMM dd, yyyy") +
                 "\n\nAdoption Notes:\n" +
                 (string.IsNullOrWhiteSpace(record.Notes)
                     ? "No adoption notes."
@@ -154,8 +192,6 @@ namespace PawFect_Match
             Close();
         }
 
-        // Sidebar navigation events
-
         private void bntDashboard_Click(object sender, EventArgs e)
         {
             Close();
@@ -173,11 +209,7 @@ namespace PawFect_Match
 
         private void bntAdopter_Click(object sender, EventArgs e)
         {
-            MessageBox.Show(
-                "Adopter Management is not yet connected.",
-                "Coming Soon",
-                MessageBoxButtons.OK,
-                MessageBoxIcon.Information);
+            OpenChildForm(new AdopterManagementForm());
         }
 
         private void bntApplications_Click(object sender, EventArgs e)
@@ -187,12 +219,48 @@ namespace PawFect_Match
 
         private void bntHistory_Click(object sender, EventArgs e)
         {
-            // Already viewing Adoption History.
+            // Already viewing adoption history.
+        }
+
+        private void OpenChildForm(Form childForm)
+        {
+            childForm.StartPosition = FormStartPosition.CenterScreen;
+
+            childForm.FormClosed += (s, e) =>
+            {
+                if (!IsDisposed)
+                {
+                    Show();
+                    BringToFront();
+                }
+            };
+
+            Hide();
+            childForm.Show();
         }
 
         private void bntLogOut_Click(object sender, EventArgs e)
         {
-            Application.Exit();
+            DialogResult result = MessageBox.Show(
+                "Are you sure you want to log out?",
+                "Confirm Logout",
+                MessageBoxButtons.YesNo,
+                MessageBoxIcon.Question);
+
+            if (result != DialogResult.Yes)
+                return;
+
+            Form dashboard = Application.OpenForms[
+                SessionContext.IsAdmin
+                    ? "Admin_Dashboard"
+                    : "Adopter_Dashboard"];
+
+            SessionContext.Logout();
+
+            Close();
+
+            if (dashboard != null)
+                dashboard.Close();
         }
     }
 }

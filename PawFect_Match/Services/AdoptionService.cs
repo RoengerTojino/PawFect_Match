@@ -1,6 +1,6 @@
-﻿using System.Collections.Generic;
-
+﻿
 using System;
+using System.Collections.Generic;
 using System.Data;
 using System.Data.SqlClient;
 using PawFect_Match.Data;
@@ -12,53 +12,60 @@ namespace PawFect_Match.Services
 {
     public class AdoptionService
     {
-        private readonly AuthorizationService _authorizationService;
-        private readonly AnimalRepository _animalRepository;
-        private readonly AdoptionHistoryRepository _historyRepository;
+        private readonly AuthorizationService authorizationService;
+        private readonly AnimalRepository animalRepository;
+        private readonly AdoptionHistoryRepository historyRepository;
+        private readonly AdopterRepository adopterRepository;
 
         public AdoptionService()
         {
-            _authorizationService = new AuthorizationService();
-            _animalRepository = new AnimalRepository();
-            _historyRepository = new AdoptionHistoryRepository();
+            authorizationService = new AuthorizationService();
+            animalRepository = new AnimalRepository();
+            historyRepository = new AdoptionHistoryRepository();
+            adopterRepository = new AdopterRepository();
         }
 
-
-        // Retrieve completed adoption history for administrators.
+        // Admin: retrieve all adoption history.
         public List<AdoptionHistory> GetAllAdoptionHistory()
         {
-            _authorizationService.RequireAdmin();
+            authorizationService.RequireAdmin();
 
-            return _historyRepository.GetAllAdoptionHistory();
+            return historyRepository.GetAllAdoptionHistory();
         }
 
+        // Adopter: retrieve only their own completed adoptions.
+        public List<AdoptionHistory> GetMyAdoptionHistory()
+        {
+            authorizationService.RequireAdopter();
 
-        // Complete an approved adoption.
+            Adopter adopter = adopterRepository.GetAdopterByUserID(
+                SessionContext.CurrentUser.UserID);
+
+            if (adopter == null)
+                throw new InvalidOperationException(
+                    "Adopter profile could not be found.");
+
+            return historyRepository.GetAdoptionHistoryByAdopter(
+                adopter.AdopterID);
+        }
+
         public AdoptionHistory CompleteAdoption(
             AdoptionApplication application,
             string notes)
         {
-            _authorizationService.RequireAdmin();
+            authorizationService.RequireAdmin();
 
             if (application == null)
                 throw new ArgumentNullException(nameof(application));
 
             if (application.ApplicationID <= 0)
-            {
-                throw new ArgumentException(
-                    "Invalid application ID.");
-            }
+                throw new ArgumentException("Invalid application ID.");
 
-            // Validate adoption notes.
-            notes = string.IsNullOrWhiteSpace(notes)
-                ? ""
-                : notes.Trim();
+            notes = string.IsNullOrWhiteSpace(notes) ? "" : notes.Trim();
 
             if (notes.Length > 1000)
-            {
                 throw new ArgumentException(
                     "Adoption notes cannot exceed 1000 characters.");
-            }
 
             AdoptionHistory history = new AdoptionHistory
             {
@@ -67,19 +74,15 @@ namespace PawFect_Match.Services
                 Notes = notes
             };
 
-            using (SqlConnection connection =
-                DatabaseConnection.GetConnection())
+            using (SqlConnection connection = DatabaseConnection.GetConnection())
             {
                 connection.Open();
 
                 using (SqlTransaction transaction =
-                    connection.BeginTransaction(
-                        IsolationLevel.Serializable))
+                    connection.BeginTransaction(IsolationLevel.Serializable))
                 {
                     try
                     {
-                        // Retrieve the actual animal ID from the database.
-                        // The database status is authoritative.
                         string applicationQuery = @"
                             SELECT AnimalID
                             FROM tbl_Applications WITH (UPDLOCK, HOLDLOCK)
@@ -89,71 +92,49 @@ namespace PawFect_Match.Services
                         int animalID;
 
                         using (SqlCommand command =
-                            new SqlCommand(
-                                applicationQuery,
-                                connection,
-                                transaction))
+                            new SqlCommand(applicationQuery, connection, transaction))
                         {
-                            command.Parameters.Add(
-                                "@ApplicationID",
-                                SqlDbType.Int).Value =
+                            command.Parameters.Add("@ApplicationID", SqlDbType.Int).Value =
                                 application.ApplicationID;
 
-                            object databaseAnimalID =
-                                command.ExecuteScalar();
+                            object result = command.ExecuteScalar();
 
-                            if (databaseAnimalID == null ||
-                                databaseAnimalID == DBNull.Value)
-                            {
+                            if (result == null || result == DBNull.Value)
                                 throw new InvalidOperationException(
                                     "The application does not exist or is no longer approved.");
-                            }
 
-                            animalID = Convert.ToInt32(databaseAnimalID);
+                            animalID = Convert.ToInt32(result);
                         }
 
-                        // Update the animal inside the same transaction.
                         bool animalUpdated =
-                            _animalRepository.MarkAnimalAsAdopted(
-                                animalID,
-                                connection,
-                                transaction);
+                            animalRepository.MarkAnimalAsAdopted(
+                                animalID, connection, transaction);
 
                         if (!animalUpdated)
-                        {
                             throw new InvalidOperationException(
-                                "The animal is no longer available for adoption " +
-                                "or has already been adopted.");
-                        }
+                                "The animal is no longer available or has already been adopted.");
 
-                        // Insert adoption history inside the transaction.
-                        int adoptionID =
-                            _historyRepository.AddAdoptionHistory(
-                                history,
-                                connection,
-                                transaction);
+                        int adoptionID = historyRepository.AddAdoptionHistory(
+                            history, connection, transaction);
 
                         if (adoptionID <= 0)
-                        {
                             throw new InvalidOperationException(
                                 "Failed to save adoption history.");
-                        }
 
-                        history.AdoptionID = adoptionID;
-
-                        // Commit both operations together.
                         transaction.Commit();
 
-                        // The application remains Approved.
                         application.Status = ApplicationStatus.Approved;
 
                         return history;
                     }
                     catch
                     {
-                        if (transaction.Connection != null)
+                        try
                         {
                             transaction.Rollback();
+                        }
+                        catch
+                        {
                         }
 
                         throw;
