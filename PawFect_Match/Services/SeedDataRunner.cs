@@ -9,6 +9,7 @@ namespace PawFect_Match.Services
 {
     public static class SeedDataRunner
     {
+        // Development-only demo credentials.
         private const string AdminPassword = "Admin@123";
         private const string AdopterPassword = "Adopter@123";
 
@@ -37,38 +38,63 @@ namespace PawFect_Match.Services
 
             string script = File.ReadAllText(scriptPath);
 
-            // Replace the complete admin hash declaration.
+            const string adminPattern =
+                @"DECLARE\s+@AdminPasswordHash\s+NVARCHAR\s*\(\s*500\s*\)\s*=\s*N'[^']*'\s*;";
+
+            const string adopterPattern =
+                @"DECLARE\s+@AdopterPasswordHash\s+NVARCHAR\s*\(\s*500\s*\)\s*=\s*N'[^']*'\s*;";
+
+            // Ensure each password declaration exists exactly once.
+            if (Regex.Matches(
+                    script, adminPattern,
+                    RegexOptions.IgnoreCase).Count != 1 ||
+                Regex.Matches(
+                    script, adopterPattern,
+                    RegexOptions.IgnoreCase).Count != 1)
+            {
+                throw new InvalidOperationException(
+                    "The SQL seed file must contain exactly one " +
+                    "admin and one adopter password declaration.");
+            }
+
+            // Replace both declarations with generated hashes.
             script = Regex.Replace(
                 script,
-                @"DECLARE\s+@AdminPasswordHash\s+NVARCHAR\s*\(\s*500\s*\)\s*=\s*N'[^']*'\s*;",
+                adminPattern,
                 _ => "DECLARE @AdminPasswordHash NVARCHAR(500) = N'" +
                      adminHash + "';",
                 RegexOptions.IgnoreCase);
 
-            // Replace the complete adopter hash declaration.
             script = Regex.Replace(
                 script,
-                @"DECLARE\s+@AdopterPasswordHash\s+NVARCHAR\s*\(\s*500\s*\)\s*=\s*N'[^']*'\s*;",
+                adopterPattern,
                 _ => "DECLARE @AdopterPasswordHash NVARCHAR(500) = N'" +
                      adopterHash + "';",
                 RegexOptions.IgnoreCase);
 
-            // Verify that both generated hashes have the expected format.
-            if (!adminHash.StartsWith("PBKDF2$SHA256$100000$") ||
-                !adopterHash.StartsWith("PBKDF2$SHA256$100000$"))
+            // Validate generated hash formats.
+            if (!adminHash.StartsWith(
+                    "PBKDF2$SHA256$100000$",
+                    StringComparison.Ordinal) ||
+                !adopterHash.StartsWith(
+                    "PBKDF2$SHA256$100000$",
+                    StringComparison.Ordinal))
             {
                 throw new InvalidOperationException(
                     "Generated password hashes have an invalid format.");
             }
 
-            // Verify that both SQL declarations were replaced.
-            if (script.Contains("PASTE_YOUR_ADMIN_HASH_HERE") ||
+            // Ensure no original placeholders remain.
+            if (script.Contains("PASTE_YOUR_GENERATED_ADMIN_HASH_HERE") ||
+                script.Contains("PASTE_YOUR_GENERATED_ADOPTER_HASH_HERE") ||
+                script.Contains("PASTE_YOUR_ADMIN_HASH_HERE") ||
                 script.Contains("PASTE_YOUR_ADOPTER_HASH_HERE"))
             {
                 throw new InvalidOperationException(
                     "Password hash placeholders remain in the SQL script.");
             }
 
+            // Split SQL batches using the GO separator.
             string[] batches = Regex.Split(
                 script,
                 @"^[ \t]*GO[ \t]*\r?$",
