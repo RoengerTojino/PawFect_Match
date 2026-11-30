@@ -212,6 +212,11 @@
             PerformLayout();
         }
 
+        private void Login_Load(object sender, EventArgs e)
+        {
+            throw new NotImplementedException();
+        }
+
         #endregion
 
         private PictureBox picLogo;
