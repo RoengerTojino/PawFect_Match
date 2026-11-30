@@ -36,12 +36,11 @@ namespace PawFect_Match.Services
         public AdoptionApplication CreateApplication(
             Adopter adopter,
             Animal animal,
-            AnimalRequirement requirement,
             string adopterMessage)
         {
             _authorizationService.RequireAdopter();
 
-            if (adopter == null || animal == null || requirement == null)
+            if (adopter == null || animal == null)
                 throw new ArgumentException(
                     "Required information is missing.");
 
