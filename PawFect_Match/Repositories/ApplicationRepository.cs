@@ -198,11 +198,17 @@ namespace PawFect_Match.Repositories
             using (SqlConnection connection = DatabaseConnection.GetConnection())
             {
                 string query = @"
-                    SELECT ApplicationID, AnimalID, AdopterID,
-                           SubmittedAt, Status, AdopterMessage,
-                           ReviewedBy, ReviewedAt, ReviewNotes
-                    FROM tbl_Applications
-                    ORDER BY SubmittedAt DESC";
+            SELECT app.ApplicationID, app.AnimalID, app.AdopterID,
+                   app.SubmittedAt, app.Status, app.AdopterMessage,
+                   app.ReviewedBy, app.ReviewedAt, app.ReviewNotes,
+                   ad.FullName AS AdopterName,
+                   an.Name AS AnimalName
+            FROM tbl_Applications app
+            INNER JOIN tbl_Adopters ad
+                ON app.AdopterID = ad.AdopterID
+            INNER JOIN tbl_Animals an
+                ON app.AnimalID = an.AnimalID
+            ORDER BY app.SubmittedAt DESC";
 
                 using (SqlCommand command = new SqlCommand(query, connection))
                 {
@@ -211,7 +217,18 @@ namespace PawFect_Match.Repositories
                     using (SqlDataReader reader = command.ExecuteReader())
                     {
                         while (reader.Read())
-                            applications.Add(ReadApplication(reader));
+                        {
+                            AdoptionApplication application =
+                                ReadApplication(reader);
+
+                            application.AdopterName =
+                                reader["AdopterName"].ToString();
+
+                            application.AnimalName =
+                                reader["AnimalName"].ToString();
+
+                            applications.Add(application);
+                        }
                     }
                 }
             }

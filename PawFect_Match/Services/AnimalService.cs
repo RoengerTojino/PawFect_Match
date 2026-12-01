@@ -193,6 +193,23 @@ namespace PawFect_Match.Services
             animal.PhotoPath = NormalizeOptional(animal.PhotoPath);
         }
 
+        public List<Animal> GetAllAnimals()
+        {
+            _authorizationService.RequireAdmin();
+
+            return _animalRepository.GetAllAnimals();
+        }
+
+        public Animal GetAnimalByIDForManagement(int animalID)
+        {
+            _authorizationService.RequireAdmin();
+
+            if (animalID <= 0)
+                throw new ArgumentException("Invalid animal ID.");
+
+            return _animalRepository.GetAnimalByIDForManagement(animalID);
+        }
+
         // Convert blank optional strings into null.
         private string NormalizeOptional(string value)
         {
