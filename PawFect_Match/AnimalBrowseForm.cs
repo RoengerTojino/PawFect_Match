@@ -20,6 +20,10 @@ namespace PawFect_Match
         private FlowLayoutPanel flpAnimals;
         private Label lblCount;
 
+        private readonly Color darkGreen = Color.FromArgb(35, 83, 61);
+        private readonly Color mediumGreen = Color.FromArgb(65, 110, 79);
+        private readonly Color backgroundColor = Color.FromArgb(246, 248, 245);
+
         public AnimalBrowseForm()
         {
             InitializeComponent();
@@ -34,41 +38,107 @@ namespace PawFect_Match
         private void BuildInterface()
         {
             Text = "Browse Animals - PawFect Match";
-            Size = new Size(1100, 750);
-            MinimumSize = new Size(850, 600);
+            Size = new Size(1200, 780);
+            MinimumSize = new Size(950, 650);
             StartPosition = FormStartPosition.CenterScreen;
-            BackColor = Color.FromArgb(248, 247, 240);
+            BackColor = backgroundColor;
+
+            // HEADER
+            Panel header = new Panel
+            {
+                Dock = DockStyle.Top,
+                Height = 115,
+                BackColor = darkGreen
+            };
 
             Label lblTitle = new Label
             {
                 Text = "Find Your Perfect Companion",
-                Font = new Font("Segoe UI", 22, FontStyle.Bold),
-                ForeColor = Color.FromArgb(48, 83, 62),
-                Location = new Point(30, 25),
-                AutoSize = true
+                Location = new Point(30, 20),
+                AutoSize = true,
+                Font = new Font("Segoe UI", 21, FontStyle.Bold),
+                ForeColor = Color.White
             };
 
             Label lblSubtitle = new Label
             {
                 Text = "Meet our lovely animals waiting for a forever home.",
+                Location = new Point(34, 65),
+                AutoSize = true,
                 Font = new Font("Segoe UI", 10),
-                ForeColor = Color.DimGray,
-                Location = new Point(33, 70),
-                AutoSize = true
+                ForeColor = Color.FromArgb(225, 238, 228)
+            };
+
+            Button btnBack = new Button
+            {
+                Text = "<  Back to Dashboard",
+                Size = new Size(175, 42),
+                Location = new Point(header.Width - 200, 35),
+                Anchor = AnchorStyles.Top | AnchorStyles.Right,
+                BackColor = Color.White,
+                ForeColor = darkGreen,
+                FlatStyle = FlatStyle.Flat,
+                Font = new Font("Segoe UI", 9, FontStyle.Bold),
+                Cursor = Cursors.Hand
+            };
+
+            btnBack.FlatAppearance.BorderSize = 0;
+            btnBack.FlatAppearance.MouseOverBackColor =
+                Color.FromArgb(225, 239, 228);
+
+            // Close this form. The existing dashboard FormClosed
+            // handler will show the hidden dashboard again.
+            btnBack.Click += (s, e) => Close();
+
+            header.Controls.Add(lblTitle);
+            header.Controls.Add(lblSubtitle);
+            header.Controls.Add(btnBack);
+
+            header.Resize += (s, e) =>
+            {
+                btnBack.Location = new Point(header.ClientSize.Width - 200, 35);
+            };
+
+            // SEARCH AND FILTER AREA
+            Panel filterPanel = new Panel
+            {
+                Dock = DockStyle.Top,
+                Height = 105,
+                BackColor = Color.White
+            };
+
+            Label lblSearch = new Label
+            {
+                Text = "Search animals",
+                Location = new Point(30, 12),
+                AutoSize = true,
+                Font = new Font("Segoe UI", 9, FontStyle.Bold),
+                ForeColor = darkGreen
             };
 
             txtSearch = new TextBox
             {
-                Location = new Point(35, 120),
-                Size = new Size(280, 32),
+                Location = new Point(30, 38),
+                Size = new Size(320, 34),
                 Font = new Font("Segoe UI", 10),
-                PlaceholderText = "Search by name or breed..."
+                BorderStyle = BorderStyle.FixedSingle
+            };
+
+            txtSearch.PlaceholderText = "Search by name or breed...";
+
+            Label lblSpecies = new Label
+            {
+                Text = "Animal Type",
+                Location = new Point(375, 12),
+                AutoSize = true,
+                Font = new Font("Segoe UI", 9, FontStyle.Bold),
+                ForeColor = darkGreen
             };
 
             cmbSpecies = new ComboBox
             {
-                Location = new Point(335, 120),
-                Size = new Size(150, 32),
+                Location = new Point(375, 38),
+                Size = new Size(180, 34),
                 Font = new Font("Segoe UI", 10),
                 DropDownStyle = ComboBoxStyle.DropDownList
             };
@@ -85,9 +155,9 @@ namespace PawFect_Match
             Button btnRefresh = new Button
             {
                 Text = "Refresh",
-                Location = new Point(505, 119),
-                Size = new Size(100, 34),
-                BackColor = Color.FromArgb(65, 110, 79),
+                Location = new Point(580, 36),
+                Size = new Size(105, 38),
+                BackColor = mediumGreen,
                 ForeColor = Color.White,
                 FlatStyle = FlatStyle.Flat,
                 Font = new Font("Segoe UI", 9, FontStyle.Bold),
@@ -95,39 +165,52 @@ namespace PawFect_Match
             };
 
             btnRefresh.FlatAppearance.BorderSize = 0;
+            btnRefresh.FlatAppearance.MouseOverBackColor = darkGreen;
             btnRefresh.Click += (s, e) => LoadAnimals();
+
+            filterPanel.Controls.Add(lblSearch);
+            filterPanel.Controls.Add(txtSearch);
+            filterPanel.Controls.Add(lblSpecies);
+            filterPanel.Controls.Add(cmbSpecies);
+            filterPanel.Controls.Add(btnRefresh);
+
+            // CONTENT AREA
+            Panel contentPanel = new Panel
+            {
+                Dock = DockStyle.Fill,
+                BackColor = backgroundColor,
+                Padding = new Padding(22, 15, 22, 15)
+            };
 
             lblCount = new Label
             {
                 Text = "Available Animals",
-                Location = new Point(35, 175),
-                AutoSize = true,
-                Font = new Font("Segoe UI", 11, FontStyle.Bold),
-                ForeColor = Color.FromArgb(48, 83, 62)
+                Dock = DockStyle.Top,
+                Height = 38,
+                Font = new Font("Segoe UI", 13, FontStyle.Bold),
+                ForeColor = darkGreen,
+                TextAlign = ContentAlignment.MiddleLeft
             };
 
             flpAnimals = new FlowLayoutPanel
             {
-                Location = new Point(25, 210),
-                Size = new Size(1030, 470),
-                Anchor = AnchorStyles.Top | AnchorStyles.Bottom |
-                         AnchorStyles.Left | AnchorStyles.Right,
+                Dock = DockStyle.Fill,
                 AutoScroll = true,
-                BackColor = Color.FromArgb(248, 247, 240),
+                BackColor = backgroundColor,
                 Padding = new Padding(5),
-                WrapContents = true
+                WrapContents = true,
+                FlowDirection = FlowDirection.LeftToRight
             };
+
+            contentPanel.Controls.Add(flpAnimals);
+            contentPanel.Controls.Add(lblCount);
+
+            Controls.Add(contentPanel);
+            Controls.Add(filterPanel);
+            Controls.Add(header);
 
             txtSearch.TextChanged += (s, e) => ApplyFilters();
             cmbSpecies.SelectedIndexChanged += (s, e) => ApplyFilters();
-
-            Controls.Add(lblTitle);
-            Controls.Add(lblSubtitle);
-            Controls.Add(txtSearch);
-            Controls.Add(cmbSpecies);
-            Controls.Add(btnRefresh);
-            Controls.Add(lblCount);
-            Controls.Add(flpAnimals);
         }
 
         private void AnimalBrowseForm_Load(object sender, EventArgs e)
@@ -158,10 +241,11 @@ namespace PawFect_Match
                 return;
 
             string search = txtSearch.Text.Trim();
-            string species = cmbSpecies.SelectedItem?.ToString()
-                             ?? "All Animals";
 
-            var filteredAnimals = _animals.Where(animal =>
+            string species = cmbSpecies.SelectedItem?.ToString()
+                ?? "All Animals";
+
+            List<Animal> filteredAnimals = _animals.Where(animal =>
             {
                 bool matchesSpecies =
                     species == "All Animals" ||
@@ -171,27 +255,33 @@ namespace PawFect_Match
                         StringComparison.OrdinalIgnoreCase);
 
                 bool matchesSearch =
-                    (animal.Name ?? "").Contains(
+                    (animal.Name ?? "").IndexOf(
                         search,
-                        StringComparison.OrdinalIgnoreCase) ||
-                    (animal.Breed ?? "").Contains(
+                        StringComparison.OrdinalIgnoreCase) >= 0 ||
+                    (animal.Breed ?? "").IndexOf(
                         search,
-                        StringComparison.OrdinalIgnoreCase);
+                        StringComparison.OrdinalIgnoreCase) >= 0;
 
                 return matchesSpecies && matchesSearch;
             }).ToList();
 
+            // Dispose old card images before clearing controls.
+            foreach (Control control in flpAnimals.Controls)
+            {
+                DisposeImages(control);
+            }
+
             flpAnimals.Controls.Clear();
 
             lblCount.Text =
-                $"Available Animals ({filteredAnimals.Count})";
+                "Available Animals (" + filteredAnimals.Count + ")";
 
             if (filteredAnimals.Count == 0)
             {
                 Label lblEmpty = new Label
                 {
-                    Text = "No animals found.",
-                    Font = new Font("Segoe UI", 13),
+                    Text = "No animals found. Try another search.",
+                    Font = new Font("Segoe UI", 12),
                     ForeColor = Color.Gray,
                     AutoSize = true,
                     Margin = new Padding(20)
@@ -211,7 +301,7 @@ namespace PawFect_Match
         {
             Panel card = new Panel
             {
-                Size = new Size(285, 390),
+                Size = new Size(265, 365),
                 BackColor = Color.White,
                 Margin = new Padding(12),
                 BorderStyle = BorderStyle.FixedSingle
@@ -220,7 +310,7 @@ namespace PawFect_Match
             PictureBox picture = new PictureBox
             {
                 Location = new Point(10, 10),
-                Size = new Size(263, 175),
+                Size = new Size(243, 155),
                 SizeMode = PictureBoxSizeMode.Zoom,
                 BackColor = Color.FromArgb(235, 237, 228)
             };
@@ -239,7 +329,7 @@ namespace PawFect_Match
                     Dock = DockStyle.Fill,
                     TextAlign = ContentAlignment.MiddleCenter,
                     ForeColor = Color.Gray,
-                    Font = new Font("Segoe UI", 10)
+                    Font = new Font("Segoe UI", 9)
                 };
 
                 picture.Controls.Add(placeholder);
@@ -247,53 +337,51 @@ namespace PawFect_Match
 
             Label lblName = new Label
             {
-                Text = animal.Name,
-                Location = new Point(15, 195),
-                Font = new Font("Segoe UI", 15, FontStyle.Bold),
-                ForeColor = Color.FromArgb(48, 83, 62),
-                AutoSize = true
+                Text = animal.Name ?? "Unnamed Animal",
+                Location = new Point(14, 178),
+                Size = new Size(235, 30),
+                Font = new Font("Segoe UI", 14, FontStyle.Bold),
+                ForeColor = darkGreen,
+                AutoEllipsis = true
             };
 
-            Label lblBreed = new Label
-            {
-                Text = $"Breed: {animal.Breed}",
-                Location = new Point(15, 230),
-                Font = new Font("Segoe UI", 9),
-                AutoSize = true
-            };
+            Label lblBreed = CreateInfoLabel(
+                "Breed: " + (string.IsNullOrWhiteSpace(animal.Breed)
+                    ? "Not specified" : animal.Breed), 15, 218);
 
-            Label lblAge = new Label
-            {
-                Text = $"Age: {animal.Age}",
-                Location = new Point(15, 255),
-                Font = new Font("Segoe UI", 9),
-                AutoSize = true
-            };
+            Label lblAge = CreateInfoLabel(
+                "Age: " + animal.Age, 15, 243);
 
-            Label lblGender = new Label
-            {
-                Text = $"Gender: {animal.Gender}",
-                Location = new Point(15, 280),
-                Font = new Font("Segoe UI", 9),
-                AutoSize = true
-            };
+            Label lblGender = CreateInfoLabel(
+                "Gender: " + animal.Gender, 135, 243);
 
-            Label lblSize = new Label
-            {
-                Text = $"Size: {animal.Size}",
-                Location = new Point(15, 305),
-                Font = new Font("Segoe UI", 9),
-                AutoSize = true
-            };
+            Label lblSize = CreateInfoLabel(
+                "Size: " + animal.Size, 15, 268);
 
             Label lblStatus = new Label
             {
                 Text = "AVAILABLE FOR ADOPTION",
-                Location = new Point(15, 345),
-                AutoSize = true,
-                Font = new Font("Segoe UI", 9, FontStyle.Bold),
-                ForeColor = Color.FromArgb(65, 110, 79)
+                Location = new Point(15, 300),
+                Size = new Size(235, 20),
+                Font = new Font("Segoe UI", 8, FontStyle.Bold),
+                ForeColor = mediumGreen
             };
+
+            Button btnDetails = new Button
+            {
+                Text = "View Details",
+                Location = new Point(15, 325),
+                Size = new Size(235, 30),
+                BackColor = darkGreen,
+                ForeColor = Color.White,
+                FlatStyle = FlatStyle.Flat,
+                Font = new Font("Segoe UI", 9, FontStyle.Bold),
+                Cursor = Cursors.Hand
+            };
+
+            btnDetails.FlatAppearance.BorderSize = 0;
+            btnDetails.FlatAppearance.MouseOverBackColor = mediumGreen;
+            btnDetails.Click += (s, e) => OpenAnimalDetails(animal);
 
             card.Controls.Add(picture);
             card.Controls.Add(lblName);
@@ -302,18 +390,21 @@ namespace PawFect_Match
             card.Controls.Add(lblGender);
             card.Controls.Add(lblSize);
             card.Controls.Add(lblStatus);
-
-            card.Cursor = Cursors.Hand;
-
-            card.Click += (s, e) => OpenAnimalDetails(animal);
-
-            foreach (Control control in card.Controls)
-            {
-                control.Cursor = Cursors.Hand;
-                control.Click += (s, e) => OpenAnimalDetails(animal);
-            }
+            card.Controls.Add(btnDetails);
 
             return card;
+        }
+
+        private Label CreateInfoLabel(string text, int x, int y)
+        {
+            return new Label
+            {
+                Text = text,
+                Location = new Point(x, y),
+                AutoSize = true,
+                Font = new Font("Segoe UI", 9),
+                ForeColor = Color.FromArgb(65, 65, 65)
+            };
         }
 
         private void OpenAnimalDetails(Animal animal)
@@ -340,27 +431,34 @@ namespace PawFect_Match
             {
                 string photoPath = animal.PhotoPath ?? "";
 
-                string[] possiblePaths =
+                List<string> possiblePaths = new List<string>();
+
+                if (!string.IsNullOrWhiteSpace(photoPath))
                 {
-                    Path.Combine(
-                        AppContext.BaseDirectory,
-                        photoPath),
+                    if (Path.IsPathRooted(photoPath))
+                        possiblePaths.Add(photoPath);
 
+                    possiblePaths.Add(
+                        Path.Combine(
+                            AppContext.BaseDirectory,
+                            photoPath));
+
+                    possiblePaths.Add(
+                        Path.Combine(
+                            AppContext.BaseDirectory,
+                            "AnimalPhotos",
+                            Path.GetFileName(photoPath)));
+                }
+
+                possiblePaths.Add(
                     Path.Combine(
                         AppContext.BaseDirectory,
                         "AnimalPhotos",
-                        Path.GetFileName(photoPath)),
-
-                    Path.Combine(
-                        AppContext.BaseDirectory,
-                        "AnimalPhotos",
-                        animal.Name + ".jpg")
-                };
+                        animal.Name + ".jpg"));
 
                 foreach (string path in possiblePaths)
                 {
-                    if (!string.IsNullOrWhiteSpace(path) &&
-                        File.Exists(path))
+                    if (File.Exists(path))
                     {
                         using (Image original = Image.FromFile(path))
                         {
@@ -371,10 +469,25 @@ namespace PawFect_Match
             }
             catch
             {
-                // Show the placeholder if the photo cannot be loaded.
+                // Show placeholder when the photo is unavailable.
             }
 
             return null;
+        }
+
+        private void DisposeImages(Control control)
+        {
+            foreach (Control child in control.Controls)
+            {
+                DisposeImages(child);
+            }
+
+            if (control is PictureBox picture && picture.Image != null)
+            {
+                Image oldImage = picture.Image;
+                picture.Image = null;
+                oldImage.Dispose();
+            }
         }
     }
 }

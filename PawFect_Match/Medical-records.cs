@@ -1,6 +1,7 @@
 ﻿
 using System;
 using System.Collections.Generic;
+using System.Drawing;
 using System.Windows.Forms;
 using PawFect_Match.Helpers;
 using PawFect_Match.Models;
@@ -17,6 +18,12 @@ namespace PawFect_Match
         private List<MedicalRecord> _records;
 
         private int _selectedRecordID = 0;
+
+        private readonly Color darkGreen = Color.FromArgb(35, 83, 55);
+        private readonly Color lightGreen = Color.FromArgb(225, 239, 222);
+        private readonly Color cream = Color.FromArgb(250, 247, 237);
+        private readonly Color textDark = Color.FromArgb(45, 55, 45);
+        private readonly Color mutedText = Color.FromArgb(110, 120, 108);
 
         public Medical_records()
         {
@@ -38,9 +45,11 @@ namespace PawFect_Match
 
             dataGridView1.ReadOnly = true;
             dataGridView1.AllowUserToAddRows = false;
-            dataGridView1.SelectionMode =
-                DataGridViewSelectionMode.FullRowSelect;
+            dataGridView1.SelectionMode = DataGridViewSelectionMode.FullRowSelect;
             dataGridView1.MultiSelect = false;
+            dataGridView1.RowHeadersVisible = false;
+            dataGridView1.AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill;
+            dataGridView1.AllowUserToResizeRows = false;
 
             dataGridView1.Columns["Column1"].Visible = false;
             dataGridView1.Columns["ProviderNotes"].HeaderText = "Created By";
@@ -54,7 +63,6 @@ namespace PawFect_Match
 
             dataGridView1.CellClick += dataGridView1_CellClick;
 
-            // SIDEBAR BUTTON EVENTS
             bntDashboard.Click += bntDashboard_Click;
             bntAnimals.Click += bntAnimals_Click;
             bntMedicalRecord.Click += bntMedicalRecord_Click;
@@ -66,7 +74,199 @@ namespace PawFect_Match
             bntUpdateRecord.Enabled = false;
             bntArchiveRecord.Enabled = false;
 
+            ApplyDesign();
             LoadAnimals();
+        }
+
+        // DESIGN
+        private void ApplyDesign()
+        {
+            ClientSize = new Size(1450, 900);
+            MinimumSize = new Size(1200, 800);
+            StartPosition = FormStartPosition.CenterScreen;
+            BackColor = cream;
+            Text = "PawFect Match - Medical Records";
+            Font = new Font("Segoe UI", 10F);
+
+            // SIDEBAR
+            pnlMedical.Location = new Point(15, 15);
+            pnlMedical.Size = new Size(220, 870);
+            pnlMedical.BackColor = darkGreen;
+
+            picLogo.Location = new Point(45, 25);
+            picLogo.Size = new Size(130, 85);
+            picLogo.SizeMode = PictureBoxSizeMode.Zoom;
+
+            lblPawfect.Location = new Point(25, 115);
+            lblPawfect.Size = new Size(170, 35);
+            lblPawfect.TextAlign = ContentAlignment.MiddleCenter;
+            lblPawfect.Font = new Font("Segoe UI", 13F, FontStyle.Bold);
+            lblPawfect.ForeColor = Color.White;
+
+            StyleSidebarButton(bntDashboard, "Dashboard", 185);
+            StyleSidebarButton(bntAnimals, "Animals", 250);
+            StyleSidebarButton(bntMedicalRecord, "Medical Records", 315);
+            StyleSidebarButton(bntAdopters, "Adopters", 380);
+            StyleSidebarButton(bntApplications, "Applications", 445);
+            StyleSidebarButton(bntHistory, "Adoption History", 510);
+
+            bntMedicalRecord.BackColor = Color.FromArgb(66, 115, 79);
+            bntMedicalRecord.ForeColor = Color.White;
+
+            bntLogOut.Location = new Point(25, 800);
+            bntLogOut.Size = new Size(170, 42);
+            bntLogOut.BackColor = Color.FromArgb(190, 75, 65);
+            bntLogOut.ForeColor = Color.White;
+            bntLogOut.FlatStyle = FlatStyle.Flat;
+            bntLogOut.FlatAppearance.BorderSize = 0;
+            bntLogOut.Font = new Font("Segoe UI", 10F, FontStyle.Bold);
+            bntLogOut.Cursor = Cursors.Hand;
+
+            // PAGE HEADER
+            lblMedical.Location = new Point(260, 25);
+            lblMedical.Size = new Size(600, 50);
+            lblMedical.Text = "Medical Records";
+            lblMedical.Font = new Font("Segoe UI", 23F, FontStyle.Bold);
+            lblMedical.ForeColor = darkGreen;
+
+            bntRefresh.Location = new Point(1260, 32);
+            bntRefresh.Size = new Size(150, 42);
+            StylePrimaryButton(bntRefresh);
+            bntRefresh.Text = "Refresh Records";
+
+            // ANIMAL SELECTION
+            lblSelect.Location = new Point(265, 105);
+            lblSelect.Size = new Size(150, 28);
+            lblSelect.Text = "Select Animal";
+            StyleLabel(lblSelect);
+
+            cmbSelect.Location = new Point(265, 137);
+            cmbSelect.Size = new Size(400, 35);
+            StyleComboBox(cmbSelect);
+
+            // TABLE SECTION
+            dataGridView1.Location = new Point(260, 195);
+            dataGridView1.Size = new Size(1150, 315);
+            dataGridView1.BackgroundColor = Color.White;
+            dataGridView1.BorderStyle = BorderStyle.None;
+            dataGridView1.GridColor = Color.FromArgb(230, 235, 228);
+            dataGridView1.EnableHeadersVisualStyles = false;
+            dataGridView1.ColumnHeadersDefaultCellStyle.BackColor = darkGreen;
+            dataGridView1.ColumnHeadersDefaultCellStyle.ForeColor = Color.White;
+            dataGridView1.ColumnHeadersDefaultCellStyle.Font =
+                new Font("Segoe UI", 10F, FontStyle.Bold);
+            dataGridView1.ColumnHeadersHeight = 42;
+            dataGridView1.DefaultCellStyle.Font =
+                new Font("Segoe UI", 9.5F);
+            dataGridView1.DefaultCellStyle.ForeColor = textDark;
+            dataGridView1.DefaultCellStyle.SelectionBackColor = lightGreen;
+            dataGridView1.DefaultCellStyle.SelectionForeColor = textDark;
+            dataGridView1.RowTemplate.Height = 38;
+            dataGridView1.AlternatingRowsDefaultCellStyle.BackColor =
+                Color.FromArgb(246, 249, 243);
+
+            // EDITOR SECTION
+            lblRecord.Location = new Point(265, 550);
+            lblRecord.Size = new Size(180, 25);
+            lblRecord.Text = "Record Type";
+            StyleLabel(lblRecord);
+
+            cmbRecord.Location = new Point(265, 580);
+            cmbRecord.Size = new Size(300, 35);
+            StyleComboBox(cmbRecord);
+
+            lblRecordDate.Location = new Point(620, 550);
+            lblRecordDate.Size = new Size(180, 25);
+            lblRecordDate.Text = "Record Date";
+            StyleLabel(lblRecordDate);
+
+            dtpRecordDate.Location = new Point(620, 580);
+            dtpRecordDate.Size = new Size(300, 35);
+            dtpRecordDate.Font = new Font("Segoe UI", 10F);
+
+            lblDescription.Location = new Point(265, 635);
+            lblDescription.Size = new Size(200, 25);
+            lblDescription.Text = "Medical Description";
+            StyleLabel(lblDescription);
+
+            rtbDescription.Location = new Point(265, 665);
+            rtbDescription.Size = new Size(655, 105);
+            rtbDescription.Font = new Font("Segoe UI", 10F);
+            rtbDescription.BorderStyle = BorderStyle.FixedSingle;
+            rtbDescription.BackColor = Color.White;
+
+            lblNextDate.Location = new Point(970, 550);
+            lblNextDate.Size = new Size(200, 25);
+            lblNextDate.Text = "Next Due Date (Optional)";
+            StyleLabel(lblNextDate);
+
+            dtpNextDueDate.Location = new Point(970, 580);
+            dtpNextDueDate.Size = new Size(300, 35);
+            dtpNextDueDate.Font = new Font("Segoe UI", 10F);
+
+            // ACTION BUTTONS
+            bntAdd.Location = new Point(970, 665);
+            bntAdd.Size = new Size(190, 45);
+            bntAdd.Text = "Add Record";
+            StylePrimaryButton(bntAdd);
+
+            bntUpdateRecord.Location = new Point(970, 720);
+            bntUpdateRecord.Size = new Size(190, 45);
+            bntUpdateRecord.Text = "Update Record";
+            StylePrimaryButton(bntUpdateRecord);
+
+            bntArchiveRecord.Location = new Point(1170, 665);
+            bntArchiveRecord.Size = new Size(190, 45);
+            bntArchiveRecord.Text = "Archive Record";
+            StyleDangerButton(bntArchiveRecord);
+        }
+
+        private void StyleSidebarButton(Button button, string text, int y)
+        {
+            button.Location = new Point(25, y);
+            button.Size = new Size(170, 45);
+            button.Text = text;
+            button.BackColor = lightGreen;
+            button.ForeColor = darkGreen;
+            button.FlatStyle = FlatStyle.Flat;
+            button.FlatAppearance.BorderSize = 0;
+            button.Font = new Font("Segoe UI", 10F, FontStyle.Bold);
+            button.TextAlign = ContentAlignment.MiddleLeft;
+            button.Padding = new Padding(15, 0, 0, 0);
+            button.Cursor = Cursors.Hand;
+        }
+
+        private void StylePrimaryButton(Button button)
+        {
+            button.BackColor = darkGreen;
+            button.ForeColor = Color.White;
+            button.FlatStyle = FlatStyle.Flat;
+            button.FlatAppearance.BorderSize = 0;
+            button.Font = new Font("Segoe UI", 10F, FontStyle.Bold);
+            button.Cursor = Cursors.Hand;
+        }
+
+        private void StyleDangerButton(Button button)
+        {
+            button.BackColor = Color.FromArgb(190, 75, 65);
+            button.ForeColor = Color.White;
+            button.FlatStyle = FlatStyle.Flat;
+            button.FlatAppearance.BorderSize = 0;
+            button.Font = new Font("Segoe UI", 10F, FontStyle.Bold);
+            button.Cursor = Cursors.Hand;
+        }
+
+        private void StyleLabel(Label label)
+        {
+            label.Font = new Font("Segoe UI", 10F, FontStyle.Bold);
+            label.ForeColor = textDark;
+        }
+
+        private void StyleComboBox(ComboBox combo)
+        {
+            combo.Font = new Font("Segoe UI", 10F);
+            combo.BackColor = Color.White;
+            combo.ForeColor = textDark;
         }
 
         // OPEN ANOTHER ADMIN PAGE
@@ -156,7 +356,9 @@ namespace PawFect_Match
                 }
                 else
                 {
+                    _records.Clear();
                     dataGridView1.Rows.Clear();
+                    ClearFields();
                 }
             }
             catch (Exception ex)
@@ -230,16 +432,14 @@ namespace PawFect_Match
         }
 
         // ANIMAL SELECTION CHANGED
-        private void cmbSelect_SelectedIndexChanged(
-            object sender, EventArgs e)
+        private void cmbSelect_SelectedIndexChanged(object sender, EventArgs e)
         {
             if (IsHandleCreated)
                 LoadMedicalRecords();
         }
 
         // SELECT RECORD FROM TABLE
-        private void dataGridView1_CellClick(
-            object sender, DataGridViewCellEventArgs e)
+        private void dataGridView1_CellClick(object sender, DataGridViewCellEventArgs e)
         {
             if (e.RowIndex < 0)
                 return;
@@ -289,21 +489,17 @@ namespace PawFect_Match
         private MedicalRecord CreateRecordFromFields()
         {
             if (GetSelectedAnimalID() <= 0)
-                throw new InvalidOperationException(
-                    "Please select an animal.");
+                throw new InvalidOperationException("Please select an animal.");
 
             if (cmbRecord.SelectedIndex < 0)
-                throw new ArgumentException(
-                    "Please select a record type.");
+                throw new ArgumentException("Please select a record type.");
 
             if (string.IsNullOrWhiteSpace(rtbDescription.Text))
-                throw new ArgumentException(
-                    "Please enter a medical record description.");
+                throw new ArgumentException("Please enter a medical record description.");
 
-            DateTime? nextDueDate =
-                dtpNextDueDate.Checked
-                    ? dtpNextDueDate.Value.Date
-                    : (DateTime?)null;
+            DateTime? nextDueDate = dtpNextDueDate.Checked
+                ? dtpNextDueDate.Value.Date
+                : (DateTime?)null;
 
             return new MedicalRecord
             {
@@ -322,12 +518,10 @@ namespace PawFect_Match
             {
                 MedicalRecord record = CreateRecordFromFields();
 
-                int recordID =
-                    _medicalService.AddMedicalRecord(record);
+                int recordID = _medicalService.AddMedicalRecord(record);
 
                 MessageBox.Show(
-                    "Medical record added successfully! Record ID: "
-                    + recordID,
+                    "Medical record added successfully! Record ID: " + recordID,
                     "Success",
                     MessageBoxButtons.OK,
                     MessageBoxIcon.Information);
@@ -345,8 +539,7 @@ namespace PawFect_Match
         }
 
         // UPDATE RECORD
-        private void bntUpdateRecord_Click(
-            object sender, EventArgs e)
+        private void bntUpdateRecord_Click(object sender, EventArgs e)
         {
             try
             {
@@ -378,8 +571,7 @@ namespace PawFect_Match
         }
 
         // ARCHIVE RECORD
-        private void bntArchiveRecord_Click(
-            object sender, EventArgs e)
+        private void bntArchiveRecord_Click(object sender, EventArgs e)
         {
             try
             {
@@ -441,8 +633,7 @@ namespace PawFect_Match
         }
 
         // EXISTING DESIGNER EVENT
-        private void dataGridView1_CellContentClick(
-            object sender, DataGridViewCellEventArgs e)
+        private void dataGridView1_CellContentClick(object sender, DataGridViewCellEventArgs e)
         {
         }
     }

@@ -16,6 +16,11 @@ namespace PawFect_Match
         private readonly ApplicationService _applicationService;
         private List<AdoptionApplication> _applications;
 
+        private readonly Color darkGreen = Color.FromArgb(35, 83, 55);
+        private readonly Color lightGreen = Color.FromArgb(225, 239, 222);
+        private readonly Color cream = Color.FromArgb(250, 247, 237);
+        private readonly Color textDark = Color.FromArgb(45, 55, 45);
+
         public ApplicationManagementForm()
         {
             InitializeComponent();
@@ -43,6 +48,10 @@ namespace PawFect_Match
             dgvApplications.ReadOnly = true;
             dgvApplications.AllowUserToAddRows = false;
             dgvApplications.AutoGenerateColumns = false;
+            dgvApplications.RowHeadersVisible = false;
+            dgvApplications.AllowUserToResizeRows = false;
+            dgvApplications.AutoSizeColumnsMode =
+                DataGridViewAutoSizeColumnsMode.Fill;
 
             txtSearch.TextChanged += txtSearch_TextChanged;
             cmbStatusFilter.SelectedIndexChanged +=
@@ -70,7 +79,203 @@ namespace PawFect_Match
             btnReject.Enabled = false;
             btnViewDetails.Enabled = false;
 
+            ApplyDesign();
             LoadApplications();
+        }
+
+        // DESIGN
+        private void ApplyDesign()
+        {
+            ClientSize = new Size(1450, 900);
+            MinimumSize = new Size(1200, 800);
+            StartPosition = FormStartPosition.CenterScreen;
+            BackColor = cream;
+            Text = "PawFect Match - Application Management";
+            Font = new Font("Segoe UI", 10F);
+
+            // SIDEBAR
+            panel1.Location = new Point(15, 15);
+            panel1.Size = new Size(220, 870);
+            panel1.BackColor = darkGreen;
+
+            pictureBox1.Location = new Point(45, 25);
+            pictureBox1.Size = new Size(130, 85);
+            pictureBox1.SizeMode = PictureBoxSizeMode.Zoom;
+
+            lblPawfect.Location = new Point(25, 115);
+            lblPawfect.Size = new Size(170, 35);
+            lblPawfect.TextAlign = ContentAlignment.MiddleCenter;
+            lblPawfect.Font = new Font("Segoe UI", 13F, FontStyle.Bold);
+            lblPawfect.ForeColor = Color.White;
+
+            StyleSidebarButton(bntDashboard, "Dashboard", 185);
+            StyleSidebarButton(bntAnimals, "Animals", 250);
+            StyleSidebarButton(bntMedicalRecords, "Medical Records", 315);
+            StyleSidebarButton(bntAdopter, "Adopters", 380);
+            StyleSidebarButton(bntApplication, "Applications", 445);
+            StyleSidebarButton(bntHistory, "Adoption History", 510);
+
+            // Highlight current page
+            bntApplication.BackColor = Color.FromArgb(66, 115, 79);
+            bntApplication.ForeColor = Color.White;
+
+            bntLogOut.Location = new Point(25, 800);
+            bntLogOut.Size = new Size(170, 42);
+            bntLogOut.BackColor = Color.FromArgb(190, 75, 65);
+            bntLogOut.ForeColor = Color.White;
+            bntLogOut.FlatStyle = FlatStyle.Flat;
+            bntLogOut.FlatAppearance.BorderSize = 0;
+            bntLogOut.Font = new Font("Segoe UI", 10F, FontStyle.Bold);
+            bntLogOut.Cursor = Cursors.Hand;
+
+            // PAGE HEADER
+            lbltitle.Location = new Point(260, 25);
+            lbltitle.Size = new Size(750, 50);
+            lbltitle.Text = "Application Management";
+            lbltitle.Font = new Font("Segoe UI", 23F, FontStyle.Bold);
+            lbltitle.ForeColor = darkGreen;
+
+            lblSubtitle.Location = new Point(265, 80);
+            lblSubtitle.Size = new Size(750, 30);
+            lblSubtitle.Text = "Review and manage adoption applications";
+            lblSubtitle.Font = new Font("Segoe UI", 10F);
+            lblSubtitle.ForeColor = Color.FromArgb(105, 115, 103);
+
+            // SEARCH
+            lblSearch.Location = new Point(265, 145);
+            lblSearch.Size = new Size(180, 25);
+            lblSearch.Text = "Search Applications";
+            StyleLabel(lblSearch);
+
+            txtSearch.Location = new Point(265, 175);
+            txtSearch.Size = new Size(400, 35);
+            txtSearch.Font = new Font("Segoe UI", 10F);
+            txtSearch.BorderStyle = BorderStyle.FixedSingle;
+
+            // STATUS FILTER
+            lblStatusFilter.Location = new Point(700, 145);
+            lblStatusFilter.Size = new Size(150, 25);
+            lblStatusFilter.Text = "Filter by Status";
+            StyleLabel(lblStatusFilter);
+
+            cmbStatusFilter.Location = new Point(700, 175);
+            cmbStatusFilter.Size = new Size(260, 35);
+            cmbStatusFilter.Font = new Font("Segoe UI", 10F);
+            cmbStatusFilter.BackColor = Color.White;
+            cmbStatusFilter.ForeColor = textDark;
+
+            // REFRESH
+            btnRefresh.Location = new Point(1240, 165);
+            btnRefresh.Size = new Size(170, 42);
+            btnRefresh.Text = "Refresh";
+            StylePrimaryButton(btnRefresh);
+
+            // APPLICATION TABLE
+            dgvApplications.Location = new Point(260, 240);
+            dgvApplications.Size = new Size(1150, 430);
+            dgvApplications.BackgroundColor = Color.White;
+            dgvApplications.BorderStyle = BorderStyle.None;
+            dgvApplications.GridColor = Color.FromArgb(230, 235, 228);
+            dgvApplications.EnableHeadersVisualStyles = false;
+
+            dgvApplications.ColumnHeadersDefaultCellStyle.BackColor =
+                darkGreen;
+            dgvApplications.ColumnHeadersDefaultCellStyle.ForeColor =
+                Color.White;
+            dgvApplications.ColumnHeadersDefaultCellStyle.Font =
+                new Font("Segoe UI", 10F, FontStyle.Bold);
+            dgvApplications.ColumnHeadersHeight = 45;
+
+            dgvApplications.DefaultCellStyle.Font =
+                new Font("Segoe UI", 10F);
+            dgvApplications.DefaultCellStyle.ForeColor = textDark;
+            dgvApplications.DefaultCellStyle.SelectionBackColor =
+                lightGreen;
+            dgvApplications.DefaultCellStyle.SelectionForeColor =
+                textDark;
+
+            dgvApplications.AlternatingRowsDefaultCellStyle.BackColor =
+                Color.FromArgb(246, 249, 243);
+            dgvApplications.RowTemplate.Height = 42;
+
+            // TABLE COLUMN WIDTHS
+            colApplicationID.FillWeight = 75;
+            colAdopterName.FillWeight = 140;
+            colAnimalName.FillWeight = 120;
+            colDateSubmitted.FillWeight = 130;
+            colStatus.FillWeight = 100;
+
+            // ACTION BUTTONS
+            btnViewDetails.Location = new Point(265, 710);
+            btnViewDetails.Size = new Size(200, 48);
+            btnViewDetails.Text = "View Details";
+            StylePrimaryButton(btnViewDetails);
+
+            btnApprove.Location = new Point(490, 710);
+            btnApprove.Size = new Size(200, 48);
+            btnApprove.Text = "Approve";
+            StylePrimaryButton(btnApprove);
+
+            btnReject.Location = new Point(715, 710);
+            btnReject.Size = new Size(200, 48);
+            btnReject.Text = "Reject";
+            StyleDangerButton(btnReject);
+
+            btnBack.Location = new Point(1210, 710);
+            btnBack.Size = new Size(200, 48);
+            btnBack.Text = "Back";
+            StyleSecondaryButton(btnBack);
+        }
+
+        private void StyleSidebarButton(Button button, string text, int y)
+        {
+            button.Location = new Point(25, y);
+            button.Size = new Size(170, 45);
+            button.Text = text;
+            button.BackColor = lightGreen;
+            button.ForeColor = darkGreen;
+            button.FlatStyle = FlatStyle.Flat;
+            button.FlatAppearance.BorderSize = 0;
+            button.Font = new Font("Segoe UI", 10F, FontStyle.Bold);
+            button.TextAlign = ContentAlignment.MiddleLeft;
+            button.Padding = new Padding(15, 0, 0, 0);
+            button.Cursor = Cursors.Hand;
+        }
+
+        private void StyleLabel(Label label)
+        {
+            label.Font = new Font("Segoe UI", 10F, FontStyle.Bold);
+            label.ForeColor = textDark;
+        }
+
+        private void StylePrimaryButton(Button button)
+        {
+            button.BackColor = darkGreen;
+            button.ForeColor = Color.White;
+            button.FlatStyle = FlatStyle.Flat;
+            button.FlatAppearance.BorderSize = 0;
+            button.Font = new Font("Segoe UI", 10F, FontStyle.Bold);
+            button.Cursor = Cursors.Hand;
+        }
+
+        private void StyleDangerButton(Button button)
+        {
+            button.BackColor = Color.FromArgb(190, 75, 65);
+            button.ForeColor = Color.White;
+            button.FlatStyle = FlatStyle.Flat;
+            button.FlatAppearance.BorderSize = 0;
+            button.Font = new Font("Segoe UI", 10F, FontStyle.Bold);
+            button.Cursor = Cursors.Hand;
+        }
+
+        private void StyleSecondaryButton(Button button)
+        {
+            button.BackColor = lightGreen;
+            button.ForeColor = darkGreen;
+            button.FlatStyle = FlatStyle.Flat;
+            button.FlatAppearance.BorderSize = 0;
+            button.Font = new Font("Segoe UI", 10F, FontStyle.Bold);
+            button.Cursor = Cursors.Hand;
         }
 
         // LOAD APPLICATIONS
@@ -101,8 +306,7 @@ namespace PawFect_Match
             string search = txtSearch.Text.Trim();
             string statusFilter = cmbStatusFilter.Text;
 
-            IEnumerable<AdoptionApplication> filtered =
-                _applications;
+            IEnumerable<AdoptionApplication> filtered = _applications;
 
             if (!string.IsNullOrWhiteSpace(search))
             {
@@ -178,8 +382,7 @@ namespace PawFect_Match
         }
 
         // SEARCH
-        private void txtSearch_TextChanged(
-            object sender, EventArgs e)
+        private void txtSearch_TextChanged(object sender, EventArgs e)
         {
             DisplayApplications();
         }
@@ -192,8 +395,7 @@ namespace PawFect_Match
         }
 
         // VIEW DETAILS
-        private void btnViewDetails_Click(
-            object sender, EventArgs e)
+        private void btnViewDetails_Click(object sender, EventArgs e)
         {
             try
             {
@@ -298,15 +500,13 @@ namespace PawFect_Match
         }
 
         // APPROVE
-        private void btnApprove_Click(
-            object sender, EventArgs e)
+        private void btnApprove_Click(object sender, EventArgs e)
         {
             ReviewSelectedApplication(true);
         }
 
         // REJECT
-        private void btnReject_Click(
-            object sender, EventArgs e)
+        private void btnReject_Click(object sender, EventArgs e)
         {
             ReviewSelectedApplication(false);
         }
@@ -363,18 +563,19 @@ namespace PawFect_Match
             {
                 prompt.Text = "Application Review Notes";
                 prompt.Size = new Size(440, 270);
-                prompt.StartPosition =
-                    FormStartPosition.CenterParent;
-                prompt.FormBorderStyle =
-                    FormBorderStyle.FixedDialog;
+                prompt.StartPosition = FormStartPosition.CenterParent;
+                prompt.FormBorderStyle = FormBorderStyle.FixedDialog;
                 prompt.MaximizeBox = false;
                 prompt.MinimizeBox = false;
+                prompt.BackColor = cream;
+                prompt.Font = new Font("Segoe UI", 10F);
 
                 Label label = new Label
                 {
                     Text = message,
                     Location = new Point(15, 15),
-                    Size = new Size(390, 30)
+                    Size = new Size(390, 30),
+                    ForeColor = textDark
                 };
 
                 TextBox notes = new TextBox
@@ -383,7 +584,8 @@ namespace PawFect_Match
                     Size = new Size(390, 110),
                     Multiline = true,
                     MaxLength = 1000,
-                    ScrollBars = ScrollBars.Vertical
+                    ScrollBars = ScrollBars.Vertical,
+                    Font = new Font("Segoe UI", 10F)
                 };
 
                 Button confirm = new Button
@@ -391,7 +593,10 @@ namespace PawFect_Match
                     Text = "Submit",
                     Location = new Point(220, 175),
                     Size = new Size(85, 35),
-                    DialogResult = DialogResult.OK
+                    DialogResult = DialogResult.OK,
+                    BackColor = darkGreen,
+                    ForeColor = Color.White,
+                    FlatStyle = FlatStyle.Flat
                 };
 
                 Button cancel = new Button
@@ -399,7 +604,10 @@ namespace PawFect_Match
                     Text = "Cancel",
                     Location = new Point(320, 175),
                     Size = new Size(85, 35),
-                    DialogResult = DialogResult.Cancel
+                    DialogResult = DialogResult.Cancel,
+                    BackColor = lightGreen,
+                    ForeColor = darkGreen,
+                    FlatStyle = FlatStyle.Flat
                 };
 
                 prompt.Controls.Add(label);
@@ -513,8 +721,6 @@ namespace PawFect_Match
                 return;
 
             SessionContext.Logout();
-
-            // Restart so the application returns to one login screen.
             Application.Restart();
         }
 

@@ -1,6 +1,7 @@
 ﻿
 using System;
 using System.Collections.Generic;
+using System.Drawing;
 using System.Linq;
 using System.Windows.Forms;
 using PawFect_Match.Helpers;
@@ -14,6 +15,12 @@ namespace PawFect_Match
         private readonly AdoptionService adoptionService;
         private List<AdoptionHistory> historyList;
 
+        private readonly Color darkGreen = Color.FromArgb(31, 78, 54);
+        private readonly Color mediumGreen = Color.FromArgb(54, 112, 77);
+        private readonly Color lightGreen = Color.FromArgb(222, 240, 222);
+        private readonly Color cream = Color.FromArgb(250, 248, 239);
+        private readonly Color textDark = Color.FromArgb(45, 55, 45);
+
         public AdoptionHistoryForm()
         {
             InitializeComponent();
@@ -21,39 +28,324 @@ namespace PawFect_Match
             adoptionService = new AdoptionService();
             historyList = new List<AdoptionHistory>();
 
+            SetupLayout();
+            SetupEvents();
+
+            LoadAdoptionHistory();
+        }
+
+        private void SetupLayout()
+        {
+            SuspendLayout();
+
+            Text = SessionContext.IsAdopter
+                ? "Pawfect Match - My Adoption History"
+                : "Pawfect Match - Adoption History";
+
+            StartPosition = FormStartPosition.CenterScreen;
+            ClientSize = new Size(1180, 720);
+            MinimumSize = new Size(1000, 650);
+            BackColor = cream;
+            Font = new Font("Segoe UI", 9F);
+
+            // SIDEBAR
+            pnlSidebar.Dock = DockStyle.Left;
+            pnlSidebar.Width = 235;
+            pnlSidebar.BackColor = darkGreen;
+
+            picLogo.Location = new Point(55, 25);
+            picLogo.Size = new Size(125, 75);
+            picLogo.SizeMode = PictureBoxSizeMode.Zoom;
+
+            lblPawfect.Location = new Point(35, 105);
+            lblPawfect.Size = new Size(165, 30);
+            lblPawfect.Text = "Pawfect Match";
+            lblPawfect.TextAlign = ContentAlignment.MiddleCenter;
+            lblPawfect.Font =
+                new Font("Segoe UI", 13F, FontStyle.Bold);
+            lblPawfect.ForeColor = Color.White;
+
+            if (SessionContext.IsAdopter)
+            {
+                SetupAdopterSidebar();
+            }
+            else
+            {
+                SetupAdminSidebar();
+            }
+
+            // PAGE HEADER
+            lblTitle.AutoSize = true;
+            lblTitle.Location = new Point(275, 25);
+            lblTitle.Font =
+                new Font("Segoe UI", 23F, FontStyle.Bold);
+            lblTitle.ForeColor = darkGreen;
+
+            lblTitle.Text = SessionContext.IsAdopter
+                ? "My Adoption History"
+                : "Adoption History";
+
+            lblSubtitle.AutoSize = true;
+            lblSubtitle.Location = new Point(278, 78);
+            lblSubtitle.Font = new Font("Segoe UI", 10F);
+            lblSubtitle.ForeColor = Color.FromArgb(105, 110, 100);
+
+            lblSubtitle.Text = SessionContext.IsAdopter
+                ? "View the history of your completed adoptions."
+                : "View and manage completed adoption records.";
+
+            // SEARCH
+            lblSearch.AutoSize = true;
+            lblSearch.Text = "Search Records";
+            lblSearch.Location = new Point(275, 135);
+            lblSearch.Font =
+                new Font("Segoe UI", 10F, FontStyle.Bold);
+            lblSearch.ForeColor = textDark;
+
+            txtSearch.Location = new Point(395, 130);
+            txtSearch.Size = new Size(300, 32);
+            txtSearch.Font = new Font("Segoe UI", 10F);
+            txtSearch.BorderStyle = BorderStyle.FixedSingle;
+
+            // TABLE
+            dgvAdoptionHistory.Location = new Point(275, 185);
+            dgvAdoptionHistory.BackgroundColor = Color.White;
+            dgvAdoptionHistory.BorderStyle = BorderStyle.None;
+            dgvAdoptionHistory.CellBorderStyle =
+                DataGridViewCellBorderStyle.SingleHorizontal;
+            dgvAdoptionHistory.GridColor =
+                Color.FromArgb(230, 235, 228);
+
+            dgvAdoptionHistory.EnableHeadersVisualStyles = false;
+            dgvAdoptionHistory.ColumnHeadersDefaultCellStyle.BackColor =
+                darkGreen;
+            dgvAdoptionHistory.ColumnHeadersDefaultCellStyle.ForeColor =
+                Color.White;
+            dgvAdoptionHistory.ColumnHeadersDefaultCellStyle.Font =
+                new Font("Segoe UI", 9.5F, FontStyle.Bold);
+            dgvAdoptionHistory.ColumnHeadersDefaultCellStyle.Alignment =
+                DataGridViewContentAlignment.MiddleLeft;
+            dgvAdoptionHistory.ColumnHeadersHeight = 45;
+
+            dgvAdoptionHistory.DefaultCellStyle.Font =
+                new Font("Segoe UI", 9F);
+            dgvAdoptionHistory.DefaultCellStyle.ForeColor = textDark;
+            dgvAdoptionHistory.DefaultCellStyle.BackColor = Color.White;
+            dgvAdoptionHistory.DefaultCellStyle.SelectionBackColor =
+                Color.FromArgb(190, 225, 194);
+            dgvAdoptionHistory.DefaultCellStyle.SelectionForeColor =
+                textDark;
+
+            dgvAdoptionHistory.AlternatingRowsDefaultCellStyle.BackColor =
+                Color.FromArgb(247, 250, 245);
+
+            dgvAdoptionHistory.RowTemplate.Height = 42;
             dgvAdoptionHistory.SelectionMode =
                 DataGridViewSelectionMode.FullRowSelect;
             dgvAdoptionHistory.MultiSelect = false;
             dgvAdoptionHistory.ReadOnly = true;
+            dgvAdoptionHistory.AllowUserToAddRows = false;
+            dgvAdoptionHistory.AllowUserToResizeRows = false;
+            dgvAdoptionHistory.RowHeadersVisible = false;
+            dgvAdoptionHistory.AutoSizeColumnsMode =
+                DataGridViewAutoSizeColumnsMode.Fill;
 
+            colAdoptionID.FillWeight = 75;
+            colAnimalName.FillWeight = 120;
+            colSpecies.FillWeight = 85;
+            colAdoptionDate.FillWeight = 110;
+            colAdopterName.FillWeight = 120;
+
+            // Hide adopter name in the adopter's own history.
+            colAdopterName.Visible = !SessionContext.IsAdopter;
+
+            // ACTION BUTTONS
+            StyleButton(btnViewDetails, mediumGreen, Color.White);
+            btnViewDetails.Text = "View Details";
+            btnViewDetails.Size = new Size(145, 42);
+
+            StyleButton(btnBack, Color.White, darkGreen);
+            btnBack.Text = "← Dashboard";
+            btnBack.Size = new Size(135, 38);
+
+            StyleButton(bntRefresh, lightGreen, darkGreen);
+            bntRefresh.Text = "↻ Refresh";
+            bntRefresh.Size = new Size(120, 40);
+
+            // REBUILD FORM CONTROL ORDER
+            Controls.Clear();
+
+            Controls.Add(pnlSidebar);
+            Controls.Add(lblTitle);
+            Controls.Add(lblSubtitle);
+            Controls.Add(lblSearch);
+            Controls.Add(txtSearch);
+            Controls.Add(dgvAdoptionHistory);
+            Controls.Add(btnViewDetails);
+            Controls.Add(btnBack);
+            Controls.Add(bntRefresh);
+
+            Resize += AdoptionHistoryForm_Resize;
+
+            PositionControls();
+
+            ResumeLayout(true);
+        }
+
+        private void SetupAdopterSidebar()
+        {
+            // Reuse existing Designer buttons for adopter navigation.
+            bntDashboard.Text = "My Profile";
+            bntDashboard.Location = new Point(25, 175);
+
+            lblAnimals.Text = "Browse Animals";
+            lblAnimals.Location = new Point(25, 235);
+
+            bntMedicalRecord.Text = "My Applications";
+            bntMedicalRecord.Location = new Point(25, 295);
+
+            bntHistory.Text = "Adoption History";
+            bntHistory.Location = new Point(25, 355);
+
+            StyleSidebarButton(bntDashboard);
+            StyleSidebarButton(lblAnimals);
+            StyleSidebarButton(bntMedicalRecord);
+            StyleSidebarButton(bntHistory);
+
+            // Highlight current page.
+            bntHistory.BackColor = Color.White;
+            bntHistory.ForeColor = darkGreen;
+            bntHistory.Font =
+                new Font("Segoe UI", 9.5F, FontStyle.Bold);
+
+            bntAdopter.Visible = false;
+            bntApplications.Visible = false;
+
+            bntLogOut.Location = new Point(25, 620);
+            bntLogOut.Size = new Size(185, 42);
+            bntLogOut.Anchor =
+                AnchorStyles.Left | AnchorStyles.Bottom;
+            bntLogOut.BackColor =
+                Color.FromArgb(190, 65, 55);
+            bntLogOut.ForeColor = Color.White;
+            bntLogOut.FlatStyle = FlatStyle.Flat;
+            bntLogOut.FlatAppearance.BorderSize = 0;
+            bntLogOut.Font =
+                new Font("Segoe UI", 9.5F, FontStyle.Bold);
+        }
+
+        private void SetupAdminSidebar()
+        {
+            StyleSidebarButton(bntDashboard);
+            StyleSidebarButton(lblAnimals);
+            StyleSidebarButton(bntMedicalRecord);
+            StyleSidebarButton(bntAdopter);
+            StyleSidebarButton(bntApplications);
+            StyleSidebarButton(bntHistory);
+
+            bntHistory.BackColor = Color.White;
+            bntHistory.ForeColor = darkGreen;
+            bntHistory.Font =
+                new Font("Segoe UI", 9.5F, FontStyle.Bold);
+
+            bntLogOut.Location = new Point(25, 601);
+            bntLogOut.Size = new Size(140, 40);
+            bntLogOut.Anchor =
+                AnchorStyles.Left | AnchorStyles.Bottom;
+            bntLogOut.BackColor =
+                Color.FromArgb(190, 65, 55);
+            bntLogOut.ForeColor = Color.White;
+            bntLogOut.FlatStyle = FlatStyle.Flat;
+            bntLogOut.FlatAppearance.BorderSize = 0;
+        }
+
+        private void StyleSidebarButton(Button button)
+        {
+            button.Size = new Size(185, 42);
+            button.BackColor = lightGreen;
+            button.ForeColor = darkGreen;
+            button.FlatStyle = FlatStyle.Flat;
+            button.FlatAppearance.BorderSize = 0;
+            button.Font = new Font("Segoe UI", 9.5F);
+            button.Cursor = Cursors.Hand;
+            button.TextAlign = ContentAlignment.MiddleCenter;
+        }
+
+        private void StyleButton(
+            Button button, Color background, Color foreground)
+        {
+            button.BackColor = background;
+            button.ForeColor = foreground;
+            button.FlatStyle = FlatStyle.Flat;
+            button.FlatAppearance.BorderSize = 0;
+            button.Font =
+                new Font("Segoe UI", 9.5F, FontStyle.Bold);
+            button.Cursor = Cursors.Hand;
+            button.UseVisualStyleBackColor = false;
+        }
+
+        private void PositionControls()
+        {
+            int mainLeft = pnlSidebar.Width + 40;
+            int rightMargin = 35;
+
+            lblTitle.Location = new Point(mainLeft, 25);
+            lblSubtitle.Location = new Point(mainLeft + 3, 78);
+
+            btnBack.Location = new Point(
+                ClientSize.Width - btnBack.Width - rightMargin, 35);
+
+            lblSearch.Location = new Point(mainLeft, 135);
+            txtSearch.Location = new Point(mainLeft + 120, 130);
+
+            dgvAdoptionHistory.Location = new Point(mainLeft, 185);
+            dgvAdoptionHistory.Size = new Size(
+                ClientSize.Width - mainLeft - rightMargin,
+                ClientSize.Height - 295);
+
+            int buttonY = ClientSize.Height - 30 - 42;
+
+            btnViewDetails.Location = new Point(mainLeft, buttonY);
+
+            bntRefresh.Location = new Point(
+                ClientSize.Width - bntRefresh.Width - rightMargin,
+                127);
+
+            bntLogOut.Location = new Point(
+                25, pnlSidebar.ClientSize.Height -
+                bntLogOut.Height - 10);
+        }
+
+        private void AdoptionHistoryForm_Resize(
+            object sender, EventArgs e)
+        {
+            PositionControls();
+        }
+
+        private void SetupEvents()
+        {
             txtSearch.TextChanged += txtSearch_TextChanged;
             btnViewDetails.Click += btnViewDetails_Click;
             btnBack.Click += btnBack_Click;
             bntRefresh.Click += bntRefresh_Click;
-
-            bntDashboard.Click += bntDashboard_Click;
-            bntMedicalRecord.Click += bntMedicalRecord_Click;
-            lblAnimals.Click += lblAnimals_Click;
-            bntAdopter.Click += bntAdopter_Click;
-            bntApplications.Click += bntApplications_Click;
-            bntHistory.Click += bntHistory_Click;
             bntLogOut.Click += bntLogOut_Click;
 
-            // Hide administrator navigation for adopters.
             if (SessionContext.IsAdopter)
             {
-                bntDashboard.Visible = false;
-                bntMedicalRecord.Visible = false;
-                lblAnimals.Visible = false;
-                bntAdopter.Visible = false;
-                bntApplications.Visible = false;
-                bntHistory.Visible = false;
-
-                lblTitle.Text = "My Adoption History";
-                lblSubtitle.Text = "Your completed adoptions";
+                bntDashboard.Click += adopterMyProfile_Click;
+                lblAnimals.Click += adopterBrowse_Click;
+                bntMedicalRecord.Click += adopterApplications_Click;
+                bntHistory.Click += bntHistory_Click;
             }
-
-            LoadAdoptionHistory();
+            else
+            {
+                bntDashboard.Click += bntDashboard_Click;
+                bntMedicalRecord.Click += bntMedicalRecord_Click;
+                lblAnimals.Click += lblAnimals_Click;
+                bntAdopter.Click += bntAdopter_Click;
+                bntApplications.Click += bntApplications_Click;
+                bntHistory.Click += bntHistory_Click;
+            }
         }
 
         private void LoadAdoptionHistory()
@@ -62,11 +354,13 @@ namespace PawFect_Match
             {
                 if (SessionContext.IsAdmin)
                 {
-                    historyList = adoptionService.GetAllAdoptionHistory();
+                    historyList =
+                        adoptionService.GetAllAdoptionHistory();
                 }
                 else if (SessionContext.IsAdopter)
                 {
-                    historyList = adoptionService.GetMyAdoptionHistory();
+                    historyList =
+                        adoptionService.GetMyAdoptionHistory();
                 }
                 else
                 {
@@ -80,6 +374,9 @@ namespace PawFect_Match
                     return;
                 }
 
+                if (historyList == null)
+                    historyList = new List<AdoptionHistory>();
+
                 DisplayHistory(historyList);
 
                 if (historyList.Count == 0)
@@ -90,8 +387,11 @@ namespace PawFect_Match
                 }
                 else
                 {
-                    lblSubtitle.Text = historyList.Count +
-                        " adoption record(s) found.";
+                    lblSubtitle.Text = SessionContext.IsAdopter
+                        ? "You have " + historyList.Count +
+                          " completed adoption record(s)."
+                        : historyList.Count +
+                          " adoption record(s) found.";
                 }
             }
             catch (Exception ex)
@@ -138,7 +438,7 @@ namespace PawFect_Match
 
         private void btnViewDetails_Click(object sender, EventArgs e)
         {
-            if (dgvAdoptionHistory.CurrentRow == null)
+            if (dgvAdoptionHistory.SelectedRows.Count == 0)
             {
                 MessageBox.Show(
                     "Please select an adoption record first.",
@@ -149,7 +449,8 @@ namespace PawFect_Match
             }
 
             int adoptionID = Convert.ToInt32(
-                dgvAdoptionHistory.CurrentRow.Cells["colAdoptionID"].Value);
+                dgvAdoptionHistory.SelectedRows[0]
+                    .Cells["colAdoptionID"].Value);
 
             AdoptionHistory record = historyList.FirstOrDefault(
                 item => item.AdoptionID == adoptionID);
@@ -158,6 +459,7 @@ namespace PawFect_Match
                 return;
 
             string details =
+                "ADOPTION DETAILS\n\n" +
                 "Adoption ID: " + record.AdoptionID +
                 "\nApplication ID: " + record.ApplicationID +
                 "\n\nAnimal: " + record.AnimalName +
@@ -192,6 +494,25 @@ namespace PawFect_Match
             Close();
         }
 
+        // ADOPTER NAVIGATION
+
+        private void adopterMyProfile_Click(object sender, EventArgs e)
+        {
+            OpenChildForm(new AdopterProfileForm());
+        }
+
+        private void adopterBrowse_Click(object sender, EventArgs e)
+        {
+            OpenChildForm(new AnimalBrowseForm());
+        }
+
+        private void adopterApplications_Click(object sender, EventArgs e)
+        {
+            OpenChildForm(new MyApplicationForm());
+        }
+
+        // ADMIN NAVIGATION
+
         private void bntDashboard_Click(object sender, EventArgs e)
         {
             Close();
@@ -219,7 +540,7 @@ namespace PawFect_Match
 
         private void bntHistory_Click(object sender, EventArgs e)
         {
-            // Already viewing adoption history.
+            LoadAdoptionHistory();
         }
 
         private void OpenChildForm(Form childForm)
@@ -232,6 +553,7 @@ namespace PawFect_Match
                 {
                     Show();
                     BringToFront();
+                    LoadAdoptionHistory();
                 }
             };
 
@@ -261,6 +583,8 @@ namespace PawFect_Match
 
             if (dashboard != null)
                 dashboard.Close();
+
+            Application.Restart();
         }
     }
 }
