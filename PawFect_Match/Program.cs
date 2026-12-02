@@ -9,6 +9,7 @@ namespace PawFect_Match
 
             try
             {
+                PawFect_Match.Services.DatabaseInitializer.Initialize();
                 PawFect_Match.Services.SeedDataRunner.Run();
             }
             catch (Exception ex)
