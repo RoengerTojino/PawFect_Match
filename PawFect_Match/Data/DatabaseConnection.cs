@@ -5,13 +5,13 @@ namespace PawFect_Match.Data
     public static class DatabaseConnection
     {
         private static readonly string connectionString =
-            @"Data Source=.\\SQLEXPRESS;
+            @"Data Source=.\SQLEXPRESS;
               Initial Catalog=DB_PawfectMatch;
               Integrated Security=True;
               TrustServerCertificate=True;";
 
         private static readonly string masterConnectionString =
-            @"Data Source=.\\SQLEXPRESS;
+            @"Data Source=.\SQLEXPRESS;
               Initial Catalog=master;
               Integrated Security=True;
               TrustServerCertificate=True;";
