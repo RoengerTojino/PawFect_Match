@@ -122,6 +122,34 @@ BEGIN
          'Calm and affectionate cat.', 'Available');
 END;
 
+-- Keep the two demo animals visible on a fresh or previously seeded
+-- installation. Do not change an animal that has an approved adoption
+-- or an adoption-history record.
+UPDATE a
+SET Status = 'Available'
+FROM dbo.tbl_Animals AS a
+WHERE (
+        (a.Name = 'Buddy' AND a.Species = 'Dog'
+         AND a.Breed = 'Golden Retriever')
+     OR (a.Name = 'Luna' AND a.Species = 'Cat'
+         AND a.Breed = 'Persian')
+)
+AND a.Status = 'Adopted'
+AND a.IsArchived = 0
+AND NOT EXISTS (
+    SELECT 1
+    FROM dbo.tbl_Applications AS app
+    WHERE app.AnimalID = a.AnimalID
+      AND app.Status = 'Approved'
+)
+AND NOT EXISTS (
+    SELECT 1
+    FROM dbo.tbl_AdoptionHistory AS history
+    INNER JOIN dbo.tbl_Applications AS app
+        ON app.ApplicationID = history.ApplicationID
+    WHERE app.AnimalID = a.AnimalID
+);
+
 -- =============================================
 -- 4. DOG DETAILS
 -- =============================================
