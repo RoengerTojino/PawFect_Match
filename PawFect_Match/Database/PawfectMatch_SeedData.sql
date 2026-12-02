@@ -1,7 +1,3 @@
-
-USE DB_PawfectMatch;
-GO
-
 SET NOCOUNT ON;
 
 
